@@ -15,7 +15,26 @@ PO.sel = (function () {
     });
   }
   function completedIn(d) { return orders().filter(function (o) { return o.status === 'completed' && sameMonth(doneDate(o), d); }); }
-  function revenue(d) { return U.sum(validIn(d), function (o) { return o.total; }); }
+  /* Pendapatan = uang yang sudah diterima (kas masuk), bukan total tagihan:
+     - pesanan Lunas / DP  -> nominal yang sudah dibayar (paidAmount)
+     - belum bayar         -> 0
+     - batal oleh pelanggan -> DP hangus, tetap jadi pemasukan
+     - batal oleh admin     -> DP direfund, bukan pemasukan */
+  function income(o) {
+    var paid = Number(o.paidAmount) || 0;
+    if (o.status === 'cancelled') return (o.cancelledBy === 'customer' && !o.refunded) ? paid : 0;
+    return paid;
+  }
+  function incomeDate(o) { return o.status === 'cancelled' ? (o.cancelledAt || o.createdAt) : (o.paidAt || o.createdAt); }
+  function forfeitedInbox() {
+    var list = (window.PO && PO.inbox && PO.inbox.list) ? PO.inbox.list() : [];
+    return list.filter(function (r) { return r.status === 'cancelled' && r.dpForfeited && Number(r.dpAmount) > 0; });
+  }
+  function revenue(d) {
+    var a = U.sum(orders().filter(function (o) { return income(o) > 0 && sameMonth(incomeDate(o), d); }), income);
+    var b = U.sum(forfeitedInbox().filter(function (r) { return sameMonth(r.cancelledAt || r.createdAt, d); }), function (r) { return Number(r.dpAmount); });
+    return a + b;
+  }
   function expensesIn(d) { return S.get().expenses.filter(function (e) { return sameMonth(e.date, d); }); }
   function expense(d) { return U.sum(expensesIn(d), function (e) { return e.amount; }); }
 
@@ -73,7 +92,7 @@ PO.sel = (function () {
       if (o.status === 'cancelled') return;
       map[o.productId] = map[o.productId] || { qty: 0, revenue: 0 };
       map[o.productId].qty += o.qty;
-      map[o.productId].revenue += o.total;
+      map[o.productId].revenue += income(o);
     });
     return Object.keys(map).map(function (id) {
       return { product: S.productById(id), qty: map[id].qty, revenue: map[id].revenue };
@@ -113,7 +132,7 @@ PO.sel = (function () {
   }
 
   return {
-    ACTIVE: ACTIVE, revenue: revenue, expense: expense, expensesIn: expensesIn, cogs: cogs,
+    ACTIVE: ACTIVE, income: income, revenue: revenue, expense: expense, expensesIn: expensesIn, cogs: cogs,
     completedIn: completedIn, monthSeries: monthSeries, statusCounts: statusCounts,
     activeOrders: activeOrders, cancelRate: cancelRate, avgDays: avgDays, receivable: receivable,
     repeatCustomers: repeatCustomers, topProducts: topProducts, batches: batches, overdue: overdue, tasks: tasks

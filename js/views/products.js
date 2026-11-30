@@ -27,6 +27,12 @@ PO.views.products = (function () {
     function submit() {
       var errs = [[f.name, U.validateName(name.value).replace('pelanggan', 'produk')], [f.price, U.validateMoney(price.value)], [f.quota, U.validateQty(quota.value, 1, 9999)]];
       if (hpp.value.trim() && !/^\d+$/.test(hpp.value.trim())) errs.push([f.hpp, 'HPP hanya boleh berisi angka.']);
+      /* HPP tidak boleh melebihi harga jual agar margin tidak minus */
+      if (/^\d+$/.test(hpp.value.trim()) && /^\d+$/.test(price.value.trim()) && Number(hpp.value) > Number(price.value)) {
+        var hppErr = 'HPP (' + U.rupiah(Number(hpp.value)) + ') tidak boleh lebih besar dari harga jual (' + U.rupiah(Number(price.value)) + '). Margin tidak boleh minus.';
+        errs.push([f.hpp, hppErr]);
+        UI.toast(hppErr, 'error');
+      }
       var bad = errs.filter(function (e) { e[0].setError(e[1]); return e[1]; });
       if (bad.length) { U.$('input', bad[0][0]).focus(); return; }
       var data = { image: image.getValue(), name: name.value.trim(), category: cat.value.trim() || 'Umum', price: Number(price.value), hpp: Number(hpp.value || 0), batchQuota: Number(quota.value), unit: unit.value.trim() || set.batchUnit, poOpen: poOpen.value === '1', poCloseDate: poClose.value, readyDate: ready.value };

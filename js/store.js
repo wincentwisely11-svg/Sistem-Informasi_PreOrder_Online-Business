@@ -156,6 +156,7 @@ PO.store = (function () {
       payment: input.payment || 'unpaid',
       paidAmount: 0,
       paymentMethod: input.paymentMethod || 'Transfer Bank',
+      dpAmount: Number(input.dpAmount) || 0,
       note: String(input.note || '').trim(),
       batchCode: '',
       source: input.source || 'manual',
@@ -168,8 +169,9 @@ PO.store = (function () {
       cancelReason: '',
       timeline: [{ status: 'waiting', at: U.iso(now) }]
     };
-    if (order.payment === 'dp') order.paidAmount = Math.round(total * (input.dpPercent || state.settings.dpPercent) / 100);
+    if (order.payment === 'dp') order.paidAmount = order.dpAmount > 0 ? Math.min(order.dpAmount, total) : Math.round(total * (input.dpPercent || state.settings.dpPercent) / 100);
     if (order.payment === 'paid') order.paidAmount = total;
+    order.paidAt = order.paidAmount > 0 ? order.createdAt : '';
 
     commit(function (s) {
       s.orders.push(order);
@@ -201,16 +203,30 @@ PO.store = (function () {
         target.cancelReason = note || 'Dibatalkan oleh pemilik';
       }
       if (status !== 'cancelled') {
+        if (target.refunded) { target.paidAmount = 0; target.payment = 'unpaid'; target.paidAt = ''; }
         target.cancelledAt = null;
         target.cancelReason = '';
+        target.cancelledBy = '';
+        target.refunded = false;
+        target.refundedAt = '';
+        target.refundAmount = 0;
       }
       if (status !== 'completed') target.completedAt = null;
     });
     return orderById(id);
   }
 
-  function cancelOrder(id, reason) {
-    return changeStatus(id, 'cancelled', reason || 'Dibatalkan oleh pemilik');
+  /* opts: { by: 'admin' | 'customer', refunded: true bila DP sudah dikembalikan ke rekening pelanggan } */
+  function cancelOrder(id, reason, opts) {
+    var res = changeStatus(id, 'cancelled', reason || 'Dibatalkan oleh pemilik');
+    if (res && opts) {
+      commit(function () {
+        var o = orderById(id);
+        o.cancelledBy = opts.by || 'admin';
+        if (opts.refunded) { o.refunded = true; o.refundedAt = U.iso(new Date()); o.refundAmount = o.paidAmount; }
+      });
+    }
+    return orderById(id);
   }
 
   function setPayment(id, payment, method, amount) {
@@ -222,6 +238,8 @@ PO.store = (function () {
       if (payment === 'paid') order.paidAmount = order.total;
       else if (payment === 'dp') order.paidAmount = amount === undefined ? Math.round(order.total * state.settings.dpPercent / 100) : Number(amount);
       else order.paidAmount = 0;
+      if (order.paidAmount > 0 && !order.paidAt) order.paidAt = U.iso(new Date());
+      if (order.paidAmount <= 0) order.paidAt = '';
     });
     return orderById(id);
   }

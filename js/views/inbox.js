@@ -22,8 +22,9 @@ PO.views.inbox = (function () {
       productId: rec.productId,
       qty: rec.qty,
       includeServiceFee: rec.includeServiceFee !== false,
-      payment: 'unpaid',
+      payment: rec.dpAmount > 0 ? (rec.dpAmount >= S.calcCharges(prod.price * rec.qty, rec.includeServiceFee !== false).total ? 'paid' : 'dp') : 'unpaid',
       paymentMethod: method,
+      dpAmount: rec.dpAmount || 0,
       note: rec.note || '',
       proof: rec.proof || '',
       source: rec.source || 'online'
@@ -48,6 +49,13 @@ PO.views.inbox = (function () {
       req: true,
       hint: 'Alasan ini akan tampil di halaman Pesanan Saya milik pelanggan.'
     });
+    var held = Number(rec.dpAmount) > 0 ? Number(rec.dpAmount) : 0;
+    var refundChk = h('input', { type: 'checkbox' });
+    var fRefund = held ? UI.field('Konfirmasi refund DP', h('label', { class: 'row', style: 'gap:8px;align-items:flex-start;cursor:pointer' }, refundChk,
+      h('span', { class: 'small' }, 'Saya sudah mengembalikan (refund) DP sebesar ', h('b', null, U.rupiah(held)), ' ke rekening pelanggan.')), {
+      req: true,
+      hint: 'Pesanan yang ditolak toko wajib direfund. DP yang direfund tidak dihitung sebagai pendapatan.'
+    }) : null;
 
     function doReject() {
       var reason = reasonInput.value.trim();
@@ -56,9 +64,15 @@ PO.views.inbox = (function () {
         reasonInput.focus();
         return;
       }
+      if (held && !refundChk.checked) {
+        fRefund.setError('Centang setelah DP direfund ke rekening pelanggan.');
+        return;
+      }
       IB.update(rec.id, {
         status: 'rejected',
-        rejectReason: reason,
+        refunded: !!held,
+        refundAmount: held,
+        rejectReason: reason + (held ? ' · DP ' + U.rupiah(held) + ' sudah direfund ke rekening pelanggan' : ''),
         rejectedAt: new Date().toISOString()
       });
       UI.closeSheet();
@@ -69,7 +83,7 @@ PO.views.inbox = (function () {
     UI.openSheet({
       title: 'Tolak pesanan ' + rec.id + '?',
       sub: 'Pesanan dari ' + rec.name + ' tidak akan dimasukkan ke daftar pesanan.',
-      body: h('div', null, fReason),
+      body: h('div', { class: 'col', style: 'gap:14px' }, fReason, fRefund),
       foot: [
         UI.btn('Batal', null, 'btn-ghost', UI.closeSheet),
         UI.btn('Tolak pesanan', 'x', 'btn-danger', doReject)
@@ -101,6 +115,7 @@ PO.views.inbox = (function () {
         qty: parsed.qty,
         includeServiceFee: true,
         paymentMethod: parsed.paymentMethod || 'Transfer Bank',
+        dpAmount: parsed.dpAmount || 0,
         note: parsed.note || '',
         source: 'whatsapp'
       });
@@ -144,7 +159,7 @@ PO.views.inbox = (function () {
       return new Date(b.createdAt) - new Date(a.createdAt);
     });
     var pending = all.filter(function (r) { return r.status === 'pending'; });
-    var history = all.filter(function (r) { return r.status === 'accepted'; });
+    var history = all.filter(function (r) { return r.status === 'accepted' || r.status === 'rejected' || r.status === 'cancelled'; });
 
     var pendingBox = pending.length
       ? h('div', { class: 'col', style: 'gap:12px;' }, pending.map(function (rec) {
@@ -176,7 +191,7 @@ PO.views.inbox = (function () {
                   h('div', { class: 'detail-val' }, productName(rec.productId) + ' × ' + rec.qty)
                 ),
                 h('div', { class: 'detail-item' },
-                  h('div', { class: 'detail-key' }, 'Total Tagihan (Full 100%)'),
+                  h('div', { class: 'detail-key' }, 'Total Tagihan'),
                   h('div', { class: 'detail-val mono' }, U.rupiah(charges.total)),
                   h('div', { class: 'tiny mute' }, 'Sub ' + U.rupiah(charges.subtotal) + ' + Fee ' + U.rupiah(charges.serviceFee) + ' + Pajak 12% ' + U.rupiah(charges.tax))
                 ),
@@ -184,6 +199,13 @@ PO.views.inbox = (function () {
                   h('div', { class: 'detail-key' }, 'Metode Pembayaran'),
                   h('div', { class: 'detail-val' }, method + (isCash ? ' (Tanpa bukti transfer)' : ''))
                 ),
+                rec.dpAmount
+                  ? h('div', { class: 'detail-item' },
+                      h('div', { class: 'detail-key' }, 'DP dari pelanggan'),
+                      h('div', { class: 'detail-val mono' }, U.rupiah(rec.dpAmount)),
+                      h('div', { class: 'tiny mute' }, 'Sisa pelunasan ' + U.rupiah(Math.max(0, charges.total - rec.dpAmount)))
+                    )
+                  : null,
                 rec.note
                   ? h('div', { class: 'detail-item', style: 'grid-column:1/-1;' },
                       h('div', { class: 'detail-key' }, 'Catatan'),
@@ -222,9 +244,14 @@ PO.views.inbox = (function () {
                     h('td', null, r.paymentMethod || 'Transfer Bank'),
                     h('td', null, r.status === 'accepted'
                       ? h('span', { class: 'badge badge-ok' }, 'Diterima' + (r.orderId ? ' (' + r.orderId + ')' : ''))
+                      : r.status === 'cancelled'
+                      ? h('div', null,
+                          h('span', { class: 'badge badge-warn' }, 'Dibatalkan pelanggan'),
+                          h('div', { class: 'tiny mute', style: 'margin-top:4px;' }, r.dpForfeited ? 'DP ' + U.rupiah(r.dpAmount) + ' hangus → pemasukan' : 'Tanpa DP'))
                       : h('div', null,
                           h('span', { class: 'badge badge-danger' }, 'Ditolak'),
-                          r.rejectReason ? h('div', { class: 'tiny mute', style: 'margin-top:4px;' }, 'Alasan: ' + r.rejectReason) : null
+                          r.rejectReason ? h('div', { class: 'tiny mute', style: 'margin-top:4px;' }, 'Alasan: ' + r.rejectReason) : null,
+                          r.refunded ? h('div', { class: 'tiny', style: 'margin-top:2px;font-weight:600;' }, '✔ DP direfund ke rekening pelanggan') : null
                         ))
                   );
                 }))

@@ -15,7 +15,7 @@ PO.data = (function () {
 
   var FLOW = ['waiting', 'shopping', 'production', 'ready', 'completed'];
 
-  var PAYMENT_LABELS = { unpaid: 'Belum Bayar', dp: 'DP', paid: 'Lunas' };
+  var PAYMENT_LABELS = { unpaid: 'Belum Bayar', dp: 'DP / Belum Lunas', paid: 'Lunas' };
 
   var EXPENSE_CATEGORIES = ['Bahan Baku', 'Kemasan', 'Operasional', 'Promosi', 'Lain-lain'];
 

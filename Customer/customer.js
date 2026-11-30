@@ -333,7 +333,19 @@ document.addEventListener("DOMContentLoaded", function () {
           method: rec.paymentMethod || "Transfer Bank",
           pillClass: "cancel",
           pillLabel: "Dibatalkan / Ditolak",
-          reason: rec.rejectReason || "Pesanan ditolak oleh toko.",
+          reason: (rec.rejectReason || "Pesanan ditolak oleh toko.") + (rec.refunded ? " DP sudah dikembalikan ke rekeningmu." : ""),
+          canDelete: true
+        });
+      } else if (rec.status === "cancelled") {
+        myItems.push({
+          code: rec.id,
+          createdAt: rec.createdAt,
+          productTitle: `${prodName} × ${rec.qty}`,
+          total: total,
+          method: rec.paymentMethod || "Transfer Bank",
+          pillClass: "cancel",
+          pillLabel: "Dibatalkan",
+          reason: rec.cancelReason || "Dibatalkan oleh kamu.",
           canDelete: true
         });
       } else if (rec.status === "pending") {
@@ -346,7 +358,9 @@ document.addEventListener("DOMContentLoaded", function () {
           pillClass: "pending",
           pillLabel: "Menunggu Konfirmasi",
           reason: "",
-          canDelete: false
+          canDelete: false,
+          dp: Number(rec.dpAmount) || 0,
+          cancel: { kind: "inbox", id: rec.id, dp: Number(rec.dpAmount) || 0 }
         });
       }
     });
@@ -406,7 +420,9 @@ document.addEventListener("DOMContentLoaded", function () {
                 <span>${escapeHTML(item.method)}</span>
                 <strong class="mono" style="color:var(--ink);">${formatRupiah(item.total)}</strong>
               </div>
+              ${item.dp ? `<div style="font-size:12.5px;color:var(--muted);">DP dibayar: <strong class="mono" style="color:var(--ink);">${formatRupiah(item.dp)}</strong></div>` : ""}
               ${reasonHtml}
+              ${item.cancel ? `<div><button type="button" data-cancel-order="${escapeHTML(item.code)}" style="border:1px solid #fecaca;background:#fff;color:#b91c1c;font-family:inherit;font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:8px;cursor:pointer;">Batalkan pesanan</button></div>` : ""}
             </div>
           `;
         })
@@ -419,11 +435,87 @@ document.addEventListener("DOMContentLoaded", function () {
       });
     }
 
+    listEl.querySelectorAll("[data-cancel-order]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const item = visibleItems.find((x) => x.code === btn.getAttribute("data-cancel-order"));
+        if (item && item.cancel) confirmCustomerCancel(item);
+      });
+    });
+
     listEl.querySelectorAll("[data-hide-order]").forEach((btn) => {
       btn.addEventListener("click", () => {
         hideOrderCodes([btn.getAttribute("data-hide-order")]);
       });
     });
+  }
+
+  /* ---- pembatalan oleh pelanggan: DP hangus (masuk pemasukan toko), tidak direfund ---- */
+  function confirmCustomerCancel(item) {
+    const dp = item.cancel.dp || 0;
+    const overlay = document.createElement("div");
+    overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:16px;";
+    const warn = dp > 0
+      ? `<div style="background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.5;margin:12px 0;">
+           <strong>⚠ Peringatan:</strong> jika kamu membatalkan pesanan ini, <strong>DP sebesar ${formatRupiah(dp)} akan hangus</strong> dan <strong>tidak dikembalikan (tidak direfund)</strong>.
+         </div>`
+      : `<p style="font-size:13.5px;color:var(--muted);margin:12px 0;">Pesanan akan dibatalkan dan tidak dapat diaktifkan kembali oleh kamu.</p>`;
+    overlay.innerHTML = `
+      <div role="dialog" aria-modal="true" style="background:#fff;border-radius:14px;max-width:420px;width:100%;padding:20px;font-family:inherit;color:var(--ink);box-shadow:0 20px 50px rgba(0,0,0,.3);">
+        <h3 style="margin:0;font-size:17px;">Batalkan pesanan ${escapeHTML(item.code)}?</h3>
+        <div style="font-size:13.5px;color:var(--muted);margin-top:4px;">${escapeHTML(item.productTitle)}</div>
+        ${warn}
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button type="button" data-act="back" style="border:1px solid #d1d5db;background:#fff;font-family:inherit;font-weight:700;padding:9px 14px;border-radius:9px;cursor:pointer;">Kembali</button>
+          <button type="button" data-act="ok" style="border:none;background:#dc2626;color:#fff;font-family:inherit;font-weight:700;padding:9px 14px;border-radius:9px;cursor:pointer;">${dp > 0 ? "Ya, batalkan & DP hangus" : "Ya, batalkan"}</button>
+        </div>
+      </div>`;
+    document.body.appendChild(overlay);
+    overlay.addEventListener("click", (e) => {
+      const act = e.target.getAttribute && e.target.getAttribute("data-act");
+      if (act === "ok") {
+        cancelByCustomer(item.cancel);
+        overlay.remove();
+      } else if (act === "back" || e.target === overlay) {
+        overlay.remove();
+      }
+    });
+  }
+
+  function cancelByCustomer(c) {
+    const nowIso = new Date().toISOString();
+    if (c.kind === "inbox") {
+      const list = getInboxList();
+      list.forEach((r) => {
+        if (r.id !== c.id || r.status !== "pending") return;
+        const dp = Number(r.dpAmount) || 0;
+        r.status = "cancelled";
+        r.cancelledBy = "customer";
+        r.cancelledAt = nowIso;
+        r.dpForfeited = dp > 0;
+        r.cancelReason = "Dibatalkan oleh pelanggan." + (dp > 0 ? " DP " + formatRupiah(dp) + " hangus dan tidak dikembalikan." : "");
+      });
+      try { localStorage.setItem(INBOX_KEY, JSON.stringify(list)); } catch (e) {}
+    } else {
+      let st = null;
+      try { st = JSON.parse(localStorage.getItem(STORAGE_KEY)); } catch (e) {}
+      const o = st && Array.isArray(st.orders) ? st.orders.find((x) => x.id === c.id) : null;
+      if (!o || o.status === "completed" || o.status === "cancelled") return;
+      const dp = Number(o.paidAmount) > 0 ? Number(o.paidAmount) : (Number(o.dpAmount) || 0);
+      o.status = "cancelled";
+      o.cancelledAt = nowIso;
+      o.completedAt = null;
+      o.cancelledBy = "customer";
+      o.refunded = false;
+      if (dp > 0) {
+        o.paidAmount = dp;
+        o.payment = dp >= o.total ? "paid" : "dp";
+        if (!o.paidAt) o.paidAt = nowIso;
+      }
+      o.cancelReason = "Dibatalkan oleh pelanggan." + (dp > 0 ? " DP " + formatRupiah(dp) + " hangus dan tidak dikembalikan." : "");
+      o.timeline = (o.timeline || []).concat([{ status: "cancelled", at: nowIso, note: o.cancelReason }]);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(st)); } catch (e) {}
+    }
+    renderMyOrders();
   }
 
   function mapOrderCard(ord, products) {
@@ -448,7 +540,9 @@ document.addEventListener("DOMContentLoaded", function () {
       pillClass: st.cls,
       pillLabel: st.label,
       reason: ord.status === "cancelled" ? (ord.cancelReason || "Pesanan dibatalkan oleh toko.") : "",
-      canDelete: isTerminal
+      canDelete: isTerminal,
+      dp: Number(ord.paidAmount) > 0 ? Number(ord.paidAmount) : (Number(ord.dpAmount) || 0),
+      cancel: isTerminal ? null : { kind: "order", id: ord.id, dp: Number(ord.paidAmount) > 0 ? Number(ord.paidAmount) : (Number(ord.dpAmount) || 0) }
     };
   }
 

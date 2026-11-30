@@ -48,7 +48,7 @@ PO.views.finance = (function () {
     fMonth.style.minWidth = '150px'; fYear.style.minWidth = '110px';
     var picker = h('div', { class: 'row', style: 'gap:10px;align-items:flex-end' }, fMonth, fYear);
     var summary = UI.card('Laba rugi ' + U.monthLabel(month), [
-      row('Pendapatan (pesanan selesai)', rev), row('Total pengeluaran', -exp), row('Laba bersih', rev - exp, 'total'),
+      row('Pendapatan (pembayaran diterima)', rev), row('Total pengeluaran', -exp), row('Laba bersih', rev - exp, 'total'),
       h('p', { class: 'fin-note' }, 'Estimasi HPP produk terjual ' + U.rupiah(cogs) + ' · margin kotor ' + (rev ? U.percent((rev - cogs) / rev * 100, 0) : '0%') + '.')]);
 
     var cats = Object.keys(byCat).sort(function (a, b) { return byCat[b] - byCat[a]; });

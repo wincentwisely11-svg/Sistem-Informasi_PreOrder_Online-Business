@@ -28,7 +28,7 @@ PO.inbox = (function () {
 
   /* kode di akhir pesan WhatsApp agar pesanan bisa diimpor pemilik tanpa server */
   function encode(rec) {
-    var json = JSON.stringify({ n: rec.name, p: rec.phone, i: rec.productId, q: rec.qty, t: rec.note || '' });
+    var json = JSON.stringify({ n: rec.name, p: rec.phone, i: rec.productId, q: rec.qty, t: rec.note || '', d: Number(rec.dpAmount) || 0 });
     return '[Batchin#' + btoa(unescape(encodeURIComponent(json))) + ']';
   }
   function decode(text) {
@@ -36,7 +36,7 @@ PO.inbox = (function () {
     if (!m) return null;
     try {
       var o = JSON.parse(decodeURIComponent(escape(atob(m[1]))));
-      return { name: o.n, phone: o.p, productId: o.i, qty: Number(o.q), note: o.t || '' };
+      return { name: o.n, phone: o.p, productId: o.i, qty: Number(o.q), note: o.t || '', dpAmount: Number(o.d) || 0 };
     } catch (err) { return null; }
   }
 

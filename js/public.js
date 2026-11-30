@@ -97,23 +97,61 @@
     var fNote = UI.field('Catatan', note);
     var fPayMethod = UI.field('Metode Pembayaran', paySelect, {
       req: true,
-      hint: 'Pembayaran penuh (100%). Pilih Transfer Bank / OVO untuk mengunggah bukti bayar.'
+      hint: 'Bayar DP sesuai metode ini, lalu unggah bukti pembayarannya di bawah.'
     });
 
+    /* DP: wajib diisi, minimal 50% dari total harga produk yang dipesan */
+    var DP_MIN_RATE = 0.5;
+    var dpCtx = { subtotal: 0, total: 0, min: 0 };
+    var dpTouched = false;
+    var dpInput = h('input', { class: 'input mono', inputMode: 'numeric', placeholder: '0' });
+    var fDp = UI.field('Nominal DP (Rp)', dpInput, { req: true, hint: ' ' });
+    var dpHint = U.$('.field-hint', fDp);
+    dpInput.addEventListener('input', function () { dpTouched = true; });
+    function syncDp(subtotal, grandTotal) {
+      dpCtx.subtotal = subtotal;
+      dpCtx.total = grandTotal;
+      dpCtx.min = Math.ceil(subtotal * DP_MIN_RATE);
+      dpHint.textContent = subtotal > 0
+        ? 'Minimal ' + U.rupiah(dpCtx.min) + ' (50% dari total harga produk ' + U.rupiah(subtotal) + '). Maksimal ' + U.rupiah(grandTotal) + '.'
+        : 'Pilih produk dan jumlah terlebih dahulu.';
+      if (!dpTouched) dpInput.value = dpCtx.min > 0 ? String(dpCtx.min) : '';
+    }
+    function validateDp() {
+      var raw = String(dpInput.value || '').trim();
+      if (!raw) return 'Nominal DP wajib diisi.';
+      if (!/^\d+$/.test(raw)) return 'Nominal DP hanya boleh berisi angka.';
+      var n = Number(raw);
+      if (dpCtx.min <= 0) return 'Pilih produk dan jumlah terlebih dahulu.';
+      if (n < dpCtx.min) return 'DP minimal ' + U.rupiah(dpCtx.min) + ' (50% dari total harga produk).';
+      if (n > dpCtx.total) return 'DP tidak boleh melebihi total tagihan ' + U.rupiah(dpCtx.total) + '.';
+      return '';
+    }
+    /* bagi DP ke tiap item keranjang secara proporsional terhadap tagihan masing-masing item */
+    function allocateDp(totals, dp) {
+      var sum = totals.reduce(function (a, b) { return a + b; }, 0) || 1, left = dp, out = [];
+      totals.forEach(function (t, i) {
+        var part = i === totals.length - 1 ? left : Math.min(t, Math.round(dp * t / sum));
+        part = Math.max(0, Math.min(part, left));
+        out.push(part);
+        left -= part;
+      });
+      return out;
+    }
+
     var proof = UI.imageField({
-      label: 'Bukti pembayaran (wajib untuk non-tunai)',
+      label: 'Bukti pembayaran DP (wajib) *',
       value: '',
       w: 900,
       h: 900,
       fit: 'contain',
       round: false,
-      hint: 'Unggah screenshot bukti Transfer Bank atau OVO.'
+      hint: 'Wajib diunggah: screenshot / foto struk bukti pembayaran DP kamu.'
     });
-    var proofWrap = h('div', { hidden: true }, proof);
+    var proofWrap = h('div', null, proof);
 
     function syncProofVisibility() {
-      var isCash = paySelect.value === 'Cash';
-      proofWrap.hidden = isCash;
+      proofWrap.hidden = false; /* bukti pembayaran wajib untuk semua metode */
     }
     paySelect.addEventListener('change', syncProofVisibility);
     syncProofVisibility();
@@ -221,9 +259,16 @@
       sum.appendChild(h('div', { class: 'row between small mute' }, h('span', null, 'Subtotal produk'), h('span', { class: 'mono' }, U.rupiah(subtotal))));
       sum.appendChild(h('div', { class: 'row between small mute' }, h('span', null, 'Service fee'), h('span', { class: 'mono' }, U.rupiah(fee))));
       sum.appendChild(h('div', { class: 'row between small mute' }, h('span', null, 'Pajak (12%)'), h('span', { class: 'mono' }, U.rupiah(tax))));
-      sum.appendChild(h('div', { class: 'row between', style: 'padding-top:6px;margin-top:2px;border-top:1px dashed rgba(0,0,0,0.12);' }, h('strong', null, 'Total Bayar (Full 100%)'), h('b', { class: 'mono' }, U.rupiah(grandTotal))));
+      sum.appendChild(h('div', { class: 'row between', style: 'padding-top:6px;margin-top:2px;border-top:1px dashed rgba(0,0,0,0.12);' }, h('strong', null, 'Total Tagihan'), h('b', { class: 'mono' }, U.rupiah(grandTotal))));
+      syncDp(subtotal, grandTotal);
+      var dpNow = Number(dpInput.value) || 0;
+      if (dpNow > 0 && dpNow <= grandTotal) {
+        sum.appendChild(h('div', { class: 'row between small mute' }, h('span', null, 'DP dibayar sekarang'), h('span', { class: 'mono' }, U.rupiah(dpNow))));
+        sum.appendChild(h('div', { class: 'row between small mute' }, h('span', null, 'Sisa pelunasan'), h('span', { class: 'mono' }, U.rupiah(grandTotal - dpNow))));
+      }
       sum.appendChild(h('div', { class: 'small mute' }, estText));
     }
+    dpInput.addEventListener('input', function () { paintSum(); });
 
     if (isCartMode && cartItems.length) {
       paintCartList();
@@ -240,19 +285,28 @@
         [fPhone, U.validatePhone(phone.value)]
       ];
       if (!isCartMode) errs.push([fQty, U.validateQty(qty.value, 1, 999)]);
+      errs.push([fDp, validateDp()]);
       var bad = errs.filter(function (e) { e[0].setError(e[1]); return e[1]; });
       if (bad.length) { U.$('input', bad[0][0]).focus(); return; }
 
       var method = paySelect.value;
-      var proofVal = method === 'Cash' ? '' : proof.getValue();
+      var dpTotal = Number(dpInput.value);
+      var proofVal = proof.getValue();
 
-      if (method !== 'Cash' && !proofVal) {
-        UI.toast('Silakan unggah foto bukti pembayaran untuk ' + method + '.', 'warn');
+      if (!proofVal) {
+        UI.toast('Bukti pembayaran wajib diunggah. Silakan unggah foto/screenshot bukti pembayaran DP.', 'warn');
+        proofWrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
 
       var created = [];
       if (isCartMode && cartItems.length) {
+        var itemTotals = cartItems.map(function (it, idx) {
+          var pr = products.find(function (x) { return x.id === it.productId; });
+          var sb = pr ? pr.price * it.qty : 0;
+          return sb + (idx === 0 ? SERVICE_FEE : 0) + Math.round(sb * TAX_RATE);
+        });
+        var dpParts = allocateDp(itemTotals, dpTotal);
         for (var i = 0; i < cartItems.length; i++) {
           var item = cartItems[i];
           var rec = IB.add({
@@ -262,6 +316,7 @@
             qty: Number(item.qty),
             includeServiceFee: i === 0,
             paymentMethod: method,
+            dpAmount: dpParts[i],
             note: note.value.trim(),
             proof: proofVal,
             source: 'cart'
@@ -278,6 +333,7 @@
           qty: Number(qty.value),
           includeServiceFee: true,
           paymentMethod: method,
+          dpAmount: dpTotal,
           note: note.value.trim(),
           proof: proofVal,
           source: 'form'
@@ -308,6 +364,7 @@
       gridFields,
       fNote,
       fPayMethod,
+      fDp,
       proofWrap,
       sum,
       h('p', { class: 'small mute pub-note' }, 'Kebijakan pembatalan: ' + policy),
@@ -334,6 +391,8 @@
     var tax = Math.round(subtotal * TAX_RATE);
     var total = subtotal + fee + tax;
 
+    var dpPaid = records.reduce(function (a, r) { return a + (Number(r.dpAmount) || 0); }, 0);
+    var dpLeft = Math.max(0, total - dpPaid);
     var firstRec = records[0];
     var method = firstRec.paymentMethod || 'Transfer Bank';
     var est = PO.estimate(state, firstRec.productId, firstRec.qty);
@@ -345,7 +404,9 @@
       '\nSubtotal: ' + U.rupiah(subtotal) +
       '\nService Fee: ' + U.rupiah(fee) +
       '\nPajak (12%): ' + U.rupiah(tax) +
-      '\nTotal Bayar (Full): ' + U.rupiah(total) +
+      '\nTotal Tagihan: ' + U.rupiah(total) +
+      '\nDP dibayar: ' + U.rupiah(dpPaid) +
+      '\nSisa pelunasan: ' + U.rupiah(dpLeft) +
       (firstRec.note ? '\nCatatan: ' + firstRec.note : '') +
       '\n\nNo. permintaan:\n' + ids.join('\n') +
       '\n' + IB.encode(firstRec);
@@ -354,10 +415,10 @@
     if (num.charAt(0) === '0') num = '62' + num.slice(1);
 
     var steps = [];
-    if (method !== 'Cash' && set.bankInfo) {
-      steps.push(h('li', null, 'Lakukan pembayaran penuh ', h('b', null, U.rupiah(total)), ' via ', h('b', null, method), ':', h('div', { class: 'pub-note mono small' }, set.bankInfo)));
+    if (set.bankInfo) {
+      steps.push(h('li', null, 'Lakukan pembayaran DP sebesar ', h('b', null, U.rupiah(dpPaid)), ' via ', h('b', null, method), ':', h('div', { class: 'pub-note mono small' }, set.bankInfo)));
     }
-    steps.push(h('li', null, 'Kirim konfirmasi lewat WhatsApp agar pesananmu diproses.' + (method === 'Cash' ? ' Pembayaran tunai (Cash) dilakukan saat pengambilan/pengantaran.' : (firstRec.proof ? ' Bukti pembayaran sudah dilampirkan.' : ' Lampirkan bukti pembayaran di chat.'))));
+    steps.push(h('li', null, 'Kirim konfirmasi lewat WhatsApp agar pesananmu diproses.' + (method === 'Cash' ? ' Sisa pembayaran tunai (Cash) dilakukan saat pengambilan/pengantaran.' : '') + (firstRec.proof ? ' Bukti pembayaran sudah dilampirkan.' : ' Lampirkan bukti pembayaran di chat.')));
 
     shell([
       h('div', { class: 'pub-head' }, h('div', { class: 'pub-logo' }, I.el('checkCircle')), h('div', null, h('h1', { class: 'pub-title' }, 'Pesanan terkirim'), h('p', { class: 'page-sub', style: 'margin:2px 0 0' }, 'No. permintaan ' + ids.join(', ')))),
@@ -367,7 +428,9 @@
         h('div', { class: 'row between small mute' }, h('span', null, 'Subtotal produk'), h('span', { class: 'mono' }, U.rupiah(subtotal))),
         h('div', { class: 'row between small mute' }, h('span', null, 'Service fee'), h('span', { class: 'mono' }, U.rupiah(fee))),
         h('div', { class: 'row between small mute' }, h('span', null, 'Pajak (12%)'), h('span', { class: 'mono' }, U.rupiah(tax))),
-        h('div', { class: 'row between', style: 'padding-top:4px;border-top:1px dashed rgba(0,0,0,0.1);' }, h('strong', null, 'Total Bayar (Full)'), h('b', { class: 'mono' }, U.rupiah(total))),
+        h('div', { class: 'row between', style: 'padding-top:4px;border-top:1px dashed rgba(0,0,0,0.1);' }, h('strong', null, 'Total Tagihan'), h('b', { class: 'mono' }, U.rupiah(total))),
+        h('div', { class: 'row between small mute' }, h('span', null, 'DP dibayar'), h('span', { class: 'mono' }, U.rupiah(dpPaid))),
+        h('div', { class: 'row between small mute' }, h('span', null, 'Sisa pelunasan'), h('span', { class: 'mono' }, U.rupiah(dpLeft))),
         h('div', { class: 'small mute' }, est.text)),
       h('div', null, h('div', { class: 'field-label' }, 'Langkah berikutnya'), h('ol', { class: 'pub-steps' }, steps)),
       h('div', { class: 'row wrap', style: 'gap:10px;margin-top:8px;' },

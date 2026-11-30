@@ -37,8 +37,10 @@ PO.views.orders = (function () {
     var phone = h('input', { class: 'input mono', placeholder: '08xxxxxxxxxx', inputMode: 'tel' });
     var product = UI.select(products.map(function (p) { return { value: p.id, label: p.name + ' — ' + U.rupiah(p.price) + (PO.poState(p).open ? '' : ' · PO ditutup') }; }), productId || products[0].id);
     var qty = h('input', { class: 'input mono', value: '1', inputMode: 'numeric' });
-    var pay = UI.select([{ value: 'unpaid', label: 'Belum bayar' }, { value: 'paid', label: 'Lunas' }], 'unpaid');
+    var pay = UI.select([{ value: 'unpaid', label: 'Belum bayar' }, { value: 'dp', label: 'DP / Belum Lunas' }, { value: 'paid', label: 'Lunas' }], 'unpaid');
     var method = UI.select(methodOptions(), 'Cash');
+    var dpAmt = h('input', { class: 'input mono', inputMode: 'numeric', placeholder: 'Nominal DP yang sudah diterima' });
+    var proofNew = UI.imageField({ label: 'Bukti bayar / struk dari pelanggan', value: '', w: 900, h: 900, fit: 'contain', round: false, hint: 'Opsional. Simpan gambar struk yang dikirim pelanggan.' });
     var note = h('textarea', { class: 'textarea', placeholder: 'Catatan pelanggan (opsional)' });
     var total = h('div', { class: 'strong mono' });
     var hint = h('span', { class: 'field-hint' });
@@ -49,6 +51,9 @@ PO.views.orders = (function () {
     var fQty = UI.field('Jumlah', qty, { req: true });
     var fPay = UI.field('Pembayaran', pay);
     var fMethod = UI.field('Metode bayar', method, { span: true });
+    var fDpAmt = UI.field('Nominal DP diterima (Rp)', dpAmt, { span: true, req: true });
+    function syncDpField() { fDpAmt.hidden = pay.value !== 'dp'; }
+    pay.addEventListener('change', syncDpField); syncDpField();
     var fNote = UI.field('Catatan', note, { span: true });
 
     function refresh() {
@@ -62,13 +67,18 @@ PO.views.orders = (function () {
 
     function submit() {
       var errs = [[fName, U.validateName(name.value)], [fPhone, U.validatePhone(phone.value)], [fQty, U.validateQty(qty.value, 1, 999)]];
+      if (pay.value === 'dp') {
+        var dpv = dpAmt.value.trim(), tot = S.calcCharges((S.productById(product.value) || { price: 0 }).price * (Number(qty.value) || 0), true).total;
+        errs.push([fDpAmt, !/^\d+$/.test(dpv) || Number(dpv) <= 0 ? 'Isi nominal DP dengan angka.' : (Number(dpv) >= tot ? 'DP harus lebih kecil dari total ' + U.rupiah(tot) + ' (pilih Lunas jika sudah penuh).' : '')]);
+      }
       var bad = errs.filter(function (e) { e[0].setError(e[1]); return e[1]; });
       if (bad.length) { U.$('input', bad[0][0]).focus(); return; }
       var prod = S.productById(product.value);
       function create() {
         var order = S.createOrder({
           name: name.value, phone: phone.value, productId: product.value, qty: qty.value,
-          payment: pay.value, paymentMethod: method.value, note: note.value
+          payment: pay.value, paymentMethod: method.value, note: note.value,
+          dpAmount: pay.value === 'dp' ? Number(dpAmt.value) : 0, proof: proofNew.getValue()
         });
         UI.closeSheet();
         var made = S.autoBatchAll();
@@ -83,7 +93,7 @@ PO.views.orders = (function () {
 
     UI.openSheet({
       title: 'Pesanan baru', sub: 'ID pesanan dibuat otomatis.',
-      body: h('div', null, h('div', { class: 'form-grid' }, fName, fPhone, fProduct, fQty, fPay, fMethod, fNote), h('div', { class: 'row between', style: 'margin-top:14px' }, hint, total)),
+      body: h('div', null, h('div', { class: 'form-grid' }, fName, fPhone, fProduct, fQty, fPay, fMethod, fDpAmt, fNote, proofNew), h('div', { class: 'row between', style: 'margin-top:14px' }, hint, total)),
       foot: [UI.btn('Batal', null, 'btn-ghost', UI.closeSheet), UI.btn('Simpan pesanan', 'check', '', submit)]
     });
   }
@@ -103,7 +113,7 @@ PO.views.orders = (function () {
       { label: 'Konfirmasi pesanan', text: 'Halo ' + first + ', pesanan ' + label + ' sudah kami catat. Total ' + U.rupiah(o.total) + ' (' + (o.paymentMethod || 'Transfer Bank') + '). Estimasi kirim ' + U.dateID(o.dueDate) + '. Terima kasih! — ' + s.businessName },
       { label: 'Tagihan pembayaran', text: isCash
         ? 'Halo ' + first + ', pesanan ' + label + ' total ' + U.rupiah(o.total) + ' dengan metode pembayaran Cash (tunai saat pengambilan/pengantaran). Terima kasih! — ' + s.businessName
-        : 'Halo ' + first + ', untuk memproses pesanan ' + label + ' mohon lakukan pembayaran penuh sebesar ' + U.rupiah(sisa > 0 ? sisa : o.total) + ' via ' + (o.paymentMethod || 'Transfer Bank') + '.' + bank + '\n\nMohon kirim bukti pembayaran di chat ini ya.' },
+        : 'Halo ' + first + ', untuk memproses pesanan ' + label + ' mohon lakukan ' + (o.dpAmount && o.payment === 'unpaid' ? 'pembayaran DP sebesar ' + U.rupiah(o.dpAmount) : 'pembayaran penuh sebesar ' + U.rupiah(sisa > 0 ? sisa : o.total)) + ' via ' + (o.paymentMethod || 'Transfer Bank') + '.' + bank + '\n\nMohon kirim bukti pembayaran di chat ini ya.' },
       { label: 'Pesanan siap dikirim', text: 'Halo ' + first + ', pesanan ' + label + ' sudah siap' + (sisa > 0 ? ' dan akan diantar. Tagihan pembayaran ' + U.rupiah(sisa) + ' (' + (o.paymentMethod || 'Cash') + ').' : ' dan akan segera diantar.') + ' Mohon konfirmasi alamat dan waktu penerimaan ya.' },
       { label: 'Terima kasih & feedback', text: 'Halo ' + first + ', terima kasih sudah memesan di ' + s.businessName + '! Bagaimana pesanan ' + label + '? Kritik dan saran kamu sangat membantu kami.' }
     ];
@@ -163,6 +173,14 @@ PO.views.orders = (function () {
       req: true,
       hint: 'Alasan ini akan tercatat di riwayat dan tampil di halaman Pesanan Saya milik pelanggan.'
     });
+    /* DP sudah diterima -> pembatalan oleh admin wajib disertai indikator refund ke rekening pelanggan */
+    var held = o.paidAmount > 0 ? o.paidAmount : 0;
+    var refundChk = h('input', { type: 'checkbox' });
+    var fRefund = held ? UI.field('Konfirmasi refund DP', h('label', { class: 'row', style: 'gap:8px;align-items:flex-start;cursor:pointer' }, refundChk,
+      h('span', { class: 'small' }, 'Saya sudah mengembalikan (refund) DP sebesar ', h('b', null, U.rupiah(held)), ' ke rekening pelanggan.')), {
+      req: true,
+      hint: 'Pembatalan oleh toko mengharuskan DP dikembalikan ke pelanggan. DP yang direfund tidak dihitung sebagai pendapatan.'
+    }) : null;
 
     function doCancel() {
       var reason = reasonInput.value.trim();
@@ -171,7 +189,11 @@ PO.views.orders = (function () {
         reasonInput.focus();
         return;
       }
-      S.cancelOrder(o.id, reason);
+      if (held && !refundChk.checked) {
+        fRefund.setError('Centang setelah DP direfund ke rekening pelanggan.');
+        return;
+      }
+      S.cancelOrder(o.id, reason + (held ? ' · DP ' + U.rupiah(held) + ' sudah direfund ke rekening pelanggan' : ''), { by: 'admin', refunded: !!held });
       UI.closeSheet();
       UI.toast(o.code + ' dibatalkan', 'warn');
     }
@@ -179,7 +201,7 @@ PO.views.orders = (function () {
     UI.openSheet({
       title: 'Batalkan ' + o.code + '?',
       sub: 'Pesanan tidak dihitung sebagai pendapatan.',
-      body: h('div', null, fReason),
+      body: h('div', { class: 'col', style: 'gap:14px' }, fReason, fRefund),
       foot: [
         UI.btn('Kembali', null, 'btn-ghost', UI.closeSheet),
         UI.btn('Batalkan pesanan', 'x', 'btn-danger', doCancel)
@@ -193,10 +215,10 @@ PO.views.orders = (function () {
     var next = D.nextStatus(o.status);
     var terminal = o.status === 'completed' || o.status === 'cancelled';
 
-    var pay = UI.select([{ value: 'unpaid', label: 'Belum bayar' }, { value: 'paid', label: 'Lunas' }], o.payment === 'paid' ? 'paid' : 'unpaid');
+    var pay = UI.select([{ value: 'unpaid', label: 'Belum bayar' }, { value: 'dp', label: 'DP / Belum Lunas' }, { value: 'paid', label: 'Lunas' }], (o.payment === 'unpaid' && o.dpAmount > 0 && o.dpAmount < o.total) ? 'dp' : o.payment);
     var method = UI.select(methodOptions(o.paymentMethod), o.paymentMethod || 'Transfer Bank');
     var savePay = UI.btn('Simpan', 'check', 'btn-sm', function () {
-      S.setPayment(o.id, pay.value, method.value);
+      S.setPayment(o.id, pay.value, method.value, pay.value === 'dp' ? (o.dpAmount || o.paidAmount || undefined) : undefined);
       UI.toast('Pembayaran ' + o.code + ' diperbarui'); openDetail(o.id);
     });
 
@@ -219,14 +241,18 @@ PO.views.orders = (function () {
       S.changeStatus(o.id, next); UI.toast(o.code + ' → ' + D.statusMeta(next).label); UI.closeSheet();
     }));
 
-    var proofField = UI.imageField({ label: 'Bukti bayar', value: o.proof || '', w: 900, h: 900, fit: 'contain', round: false, hint: o.proof ? 'Status: ' + PROOF_LABEL[o.proofStatus || 'pending'] : 'Unggah tangkapan layar pembayaran dari pelanggan.' });
-    var proofBox = h('div', { class: 'pay-box col', style: 'gap:12px', hidden: o.paymentMethod === 'Cash' && !o.proof }, proofField, h('div', { class: 'row wrap' },
+    var hasDp = o.dpAmount > 0 && o.dpAmount < o.total;
+    var proofField = UI.imageField({ label: 'Bukti bayar', value: o.proof || '', w: 900, h: 900, fit: 'contain', round: false, hint: o.proof ? 'Status: ' + PROOF_LABEL[o.proofStatus || 'pending'] : 'Unggah struk / tangkapan layar pembayaran dari pelanggan, lalu klik Simpan bukti.' });
+    var proofExt = (/^data:image\/(\w+)/.exec(o.proof || '') || [0, 'jpg'])[1].replace('jpeg', 'jpg');
+    var proofDl = o.proof ? h('a', { class: 'btn btn-ghost btn-sm', href: o.proof, download: o.code + '-bukti-bayar.' + proofExt }, PO.icons.el('download'), h('span', null, 'Unduh struk')) : null;
+    var proofBox = h('div', { class: 'pay-box col', style: 'gap:12px', hidden: false }, proofField, h('div', { class: 'row wrap' },
       UI.btn('Simpan bukti', null, 'btn-ghost btn-sm', function () { var v = proofField.getValue(); S.setProof(o.id, v, v ? 'pending' : 'none'); UI.toast('Bukti disimpan'); openDetail(o.id); }),
-      o.proof ? UI.btn('Verifikasi & tandai lunas', 'check', 'btn-sm', function () { S.setProof(o.id, o.proof, 'verified'); S.setPayment(o.id, 'paid', method.value); UI.toast('Bukti terverifikasi'); openDetail(o.id); }) : null,
-      o.proof ? UI.btn('Tolak', 'x', 'btn-quiet btn-sm', function () { S.setProof(o.id, o.proof, 'rejected'); UI.toast('Bukti ditolak', 'warn'); openDetail(o.id); }) : null));
+      o.proof ? UI.btn(hasDp ? 'Verifikasi DP' : 'Verifikasi & tandai lunas', 'check', 'btn-sm', function () { S.setProof(o.id, o.proof, 'verified'); if (hasDp) S.setPayment(o.id, 'dp', method.value, o.dpAmount); else S.setPayment(o.id, 'paid', method.value); UI.toast(hasDp ? 'DP terverifikasi' : 'Bukti terverifikasi'); openDetail(o.id); }) : null,
+      o.proof ? UI.btn('Tolak', 'x', 'btn-quiet btn-sm', function () { S.setProof(o.id, o.proof, 'rejected'); UI.toast('Bukti ditolak', 'warn'); openDetail(o.id); }) : null,
+      proofDl));
 
     method.addEventListener('change', function () {
-      proofBox.hidden = method.value === 'Cash' && !o.proof;
+      proofBox.hidden = false; /* bukti/struk selalu bisa disimpan admin */
     });
 
     var est = h('input', { class: 'input', type: 'date', value: o.dueDate ? localDate(o.dueDate) : '' });
@@ -259,10 +285,13 @@ PO.views.orders = (function () {
       body: h('div', { class: 'col', style: 'gap:18px' },
         h('div', { class: 'row between wrap' }, UI.statusPill(o.status), UI.payBadge(o)),
         o.status === 'cancelled' && o.cancelReason ? h('p', { class: 'small', style: 'color:var(--danger);font-weight:600;' }, 'Alasan pembatalan: ' + o.cancelReason) : null,
+        o.status === 'cancelled' && o.refunded ? h('p', { class: 'small', style: 'font-weight:600;' }, '✔ DP ' + U.rupiah(o.refundAmount) + ' sudah direfund ke rekening pelanggan (' + U.dateTimeID(o.refundedAt) + '). Tidak dihitung sebagai pendapatan.') : null,
+        o.status === 'cancelled' && o.cancelledBy === 'customer' && o.paidAmount > 0 ? h('p', { class: 'small', style: 'font-weight:600;' }, 'Dibatalkan oleh pelanggan: DP ' + U.rupiah(o.paidAmount) + ' hangus dan dihitung sebagai pendapatan.') : null,
         o.status === 'waiting' ? h('p', { class: 'small mute' }, 'Menunggu kuota batch. Bentuk batch dari menu Antrean setelah kuota produk terpenuhi.') : null,
         h('div', { class: 'detail-grid' },
           item('Produk', productName(o.productId) + ' × ' + o.qty),
           item('Total tagihan', U.rupiah(o.total) + breakdown),
+          o.dpAmount ? item('DP dari pelanggan', U.rupiah(o.dpAmount) + ' (sisa pelunasan ' + U.rupiah(Math.max(0, o.total - o.dpAmount)) + ')') : null,
           item('Sudah dibayar', U.rupiah(o.paidAmount) + (o.payment !== 'paid' ? ' (sisa ' + U.rupiah(o.total - o.paidAmount) + ')' : '')),
           item('Metode bayar', o.paymentMethod || 'Transfer Bank'),
           item('Estimasi siap', U.dateID(o.dueDate)),

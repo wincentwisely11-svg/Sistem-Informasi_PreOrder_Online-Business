@@ -10,7 +10,8 @@ PO.app = (function () {
     { key: 'products', label: 'Produk', title: 'Produk', icon: 'box' },
     { key: 'finance', label: 'Keuangan', title: 'Keuangan', icon: 'wallet' },
     { key: 'reports', label: 'Laporan', title: 'Laporan', icon: 'report' },
-    { key: 'settings', label: 'Pengaturan', title: 'Pengaturan', icon: 'settings' }
+    { key: 'settings', label: 'Pengaturan', title: 'Pengaturan', icon: 'settings' },
+    { key: 'audit', label: 'Audit Log', title: 'Audit Log', icon: 'lock' }
   ];
   var main, sidebar, titleEl, dateEl;
 
