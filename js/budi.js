@@ -9,7 +9,7 @@ PO.budi = (function () {
 
   /* ---------- koneksi Langflow (di belakang layar, tidak tampil di antarmuka) ---------- */
   var FLOW_URL = 'http://localhost:7860/api/v1/run/113cf4a6-f575-4e13-b643-2471c7160097';
-  var FLOW_KEY = 'sk-Dmsn5Ku82BtgwG4wiuZMqwSpd8k_V42_4v3jl028EyY';
+  var FLOW_KEY = 'sk-BvivKxSodOpMdbq0sTzf-uSQTPfJNihojIZ-JDk4y4Q';
 
   var STYLES = {
     santai: { label: 'Santai', text: 'Gaya santai dan hangat seperti teman yang jago bisnis. Bahasa Indonesia sehari-hari (aku/kamu), boleh sesekali emoji secukupnya.' },
