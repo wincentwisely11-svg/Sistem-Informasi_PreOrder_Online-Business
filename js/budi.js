@@ -1,47 +1,39 @@
 /* budi.js — Budi, asisten AI & konsultan bisnis pre-order.
-   Terhubung ke alur Langflow (POST /api/v1/run/<id>, header x-api-key).
-   Mendukung penggantian URL tunnel dinamis lewat parameter ?tunnel= atau Pengaturan tanpa perlu edit kode ulang. */
+   Terhubung langsung ke Groq Cloud API (bebas CORS, aktif 24 jam di Vercel tanpa tunnel).
+   Fitur: pesan kaya (tebal/miring/garis bawah/daftar/tabel), riwayat chat, chat baru,
+   memori preferensi lintas chat, gaya bicara & API Key yang bisa diatur dari Pengaturan. */
 window.PO = window.PO || {};
 PO.budi = (function () {
   var U = PO.util, S = PO.store, I = PO.icons, UI = PO.ui, h = U.h;
   var KEY = 'batchin.budi.v1';
-  var TUNNEL_KEY = 'batchin.budi.tunnel';
+  var API_KEY_STORAGE = 'batchin.budi.groq_key';
 
-  /* ---------- koneksi Langflow (bisa diganti dinamis lewat ?tunnel= atau Pengaturan) ---------- */
-  var DEFAULT_TUNNEL = 'https://piupa-45-126-187-230.run.pinggy-free.link';
-  var FLOW_ID = 'b7e5375d-7a4e-4d20-9b17-92d15168a842';
-  var FLOW_KEY = 'sk-3RQIKTYxZPsKtrODe9UrsH8RjRL6TVes0BPhmvOejEU';
+  /* ---------- koneksi Groq Cloud API (bebas CORS & aktif 24 jam di Vercel) ---------- */
+  var DEFAULT_GROQ_KEY = 'TEMPEL_API_KEY_GROQ_KAMU';
+  var GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
+  var GROQ_MODEL = 'llama-3.3-70b-versatile';
 
-  function cleanTunnel(u) {
-    return String(u || '').trim().replace(/\/api\/v1\/run\/.*$/i, '').replace(/\/+$/, '');
-  }
-
-  function initTunnelFromQuery() {
+  function initKeyFromQuery() {
     try {
-      var q = new URLSearchParams(window.location.search).get('tunnel');
-      if (q) {
-        var cleaned = cleanTunnel(q);
-        if (cleaned) window.localStorage.setItem(TUNNEL_KEY, cleaned);
+      var q = new URLSearchParams(window.location.search).get('apikey');
+      if (q && q.trim()) {
+        window.localStorage.setItem(API_KEY_STORAGE, q.trim());
         if (window.history && window.history.replaceState) {
           var url = new URL(window.location.href);
-          url.searchParams.delete('tunnel');
+          url.searchParams.delete('apikey');
           window.history.replaceState({}, document.title, url.toString());
         }
       }
     } catch (e) { /* abaikan jika browser membatasi URLSearchParams/localStorage */ }
   }
-  initTunnelFromQuery();
+  initKeyFromQuery();
 
-  function getTunnelBase() {
+  function getApiKey() {
     try {
-      var saved = cleanTunnel(window.localStorage.getItem(TUNNEL_KEY));
+      var saved = (window.localStorage.getItem(API_KEY_STORAGE) || '').trim();
       if (saved) return saved;
     } catch (e) { /* fallback ke default */ }
-    return cleanTunnel(DEFAULT_TUNNEL);
-  }
-
-  function getFlowUrl() {
-    return getTunnelBase() + '/api/v1/run/' + FLOW_ID;
+    return (DEFAULT_GROQ_KEY || '').trim();
   }
 
   var STYLES = {
@@ -181,7 +173,7 @@ PO.budi = (function () {
     return sanitize(out.join(''));
   }
 
-  /* daftar putih tag + atribut — pengaman terakhir untuk semua HTML yang masuk ke layar */
+  /* daftar putih tag + atribut */
   var OK_TAGS = { P: 1, BR: 1, STRONG: 1, B: 1, EM: 1, I: 1, U: 1, S: 1, CODE: 1, PRE: 1, UL: 1, OL: 1, LI: 1, H4: 1, BLOCKQUOTE: 1, A: 1, HR: 1, TABLE: 1, THEAD: 1, TBODY: 1, TR: 1, TH: 1, TD: 1, DIV: 1 };
   function sanitize(html) {
     var doc = new DOMParser().parseFromString('<body>' + html + '</body>', 'text/html');
@@ -300,52 +292,60 @@ PO.budi = (function () {
     return s + '\n\nDATA BISNIS SAAT INI:\n' + snapshot();
   }
 
-  function buildInput(chat) {
+  function buildMessages(chat) {
+    var msgs = [{ role: 'system', content: systemPrompt() }];
     var recent = chat.messages.filter(function (m) { return !m.error && !m.greet; }).slice(-12);
-    var last = recent[recent.length - 1];
-    var hist = recent.slice(0, -1).map(function (m) { return (m.role === 'user' ? 'Pengguna' : 'Budi') + ': ' + U.truncate(m.md, 1200); }).join('\n');
-    return '[INSTRUKSI SISTEM]\n' + systemPrompt() + '\n\n' + (hist ? '[RIWAYAT CHAT INI]\n' + hist + '\n\n' : '') + '[PESAN TERBARU DARI PENGGUNA — jawab ini]\n' + (last ? last.md : '');
+    recent.forEach(function (m) {
+      msgs.push({
+        role: m.role === 'user' ? 'user' : 'assistant',
+        content: U.truncate(m.md, 1500)
+      });
+    });
+    return msgs;
   }
 
-  /* ---------- panggilan Langflow ---------- */
-  function extract(j) {
-    try {
-      var o = j.outputs[0].outputs[0], r = o.results && o.results.message;
-      var t = (r && (r.text || (r.data && r.data.text))) || (o.outputs && o.outputs.message && o.outputs.message.message) || (o.artifacts && o.artifacts.message) || (o.messages && o.messages[0] && o.messages[0].message);
-      if (typeof t === 'string' && t.trim()) return t;
-    } catch (e) { /* lanjut ke pencarian dalam */ }
-    var found = '';
-    (function dig(x, d) {
-      if (found || d > 8 || !x || typeof x !== 'object') return;
-      if (typeof x.text === 'string' && x.text.trim()) { found = x.text; return; }
-      Object.keys(x).forEach(function (k) { dig(x[k], d + 1); });
-    })(j, 0);
-    return found;
-  }
-
-  function callFlow(input) {
-    var headers = { 'Content-Type': 'application/json', 'x-api-key': FLOW_KEY, 'Bypass-Tunnel-Reminder': 'true' };
+  /* ---------- panggilan Groq Cloud API ---------- */
+  function callAI(messages) {
+    var apiKey = getApiKey();
+    if (!apiKey || apiKey === 'TEMPEL_API_KEY_GROQ_KAMU') {
+      return Promise.reject({
+        kind: 'auth',
+        message: 'API Key Groq belum diisi. Masuk ke **Pengaturan → Asisten Budi** untuk menempelkan API Key `gsk_...` kamu.'
+      });
+    }
     var ctl = window.AbortController ? new AbortController() : null;
-    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 120000);
-    return fetch(getFlowUrl(), { method: 'POST', headers: headers, signal: ctl ? ctl.signal : undefined,
-      body: JSON.stringify({ output_type: 'chat', input_type: 'chat', input_value: input, session_id: U.uid('budi') }) })
+    var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 60000);
+    return fetch(GROQ_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + apiKey
+      },
+      signal: ctl ? ctl.signal : undefined,
+      body: JSON.stringify({
+        model: GROQ_MODEL,
+        messages: messages,
+        temperature: 0.7
+      })
+    })
       .then(function (res) {
         clearTimeout(timer);
-        if (res.status === 401 || res.status === 403) throw { kind: 'auth', message: 'Akses ke asisten Budi ditolak. Hubungi admin sistem.' };
-        if (!res.ok) throw { kind: 'http', message: 'Server membalas dengan error ' + res.status + '.' };
+        if (res.status === 401 || res.status === 403) throw { kind: 'auth', message: 'API Key Groq tidak valid atau kedaluwarsa. Periksa kembali di **Pengaturan → Asisten Budi**.' };
+        if (res.status === 429) throw { kind: 'rate', message: 'Terlalu banyak permintaan dalam waktu singkat. Tunggu beberapa detik lalu coba lagi.' };
+        if (!res.ok) throw { kind: 'http', message: 'Server AI membalas dengan error ' + res.status + '.' };
         return res.json();
       })
       .then(function (j) {
-        var t = extract(j);
-        if (!t) throw { kind: 'empty', message: 'Server tidak mengirim teks jawaban.' };
+        var t = j && j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content;
+        if (!t || !t.trim()) throw { kind: 'empty', message: 'Server AI tidak mengirim teks jawaban.' };
         return t;
       })
       .catch(function (e) {
         clearTimeout(timer);
-        console.error('Budi (Langflow):', e);
+        console.error('Budi (AI):', e);
         if (e && e.kind) throw e;
-        if (e && e.name === 'AbortError') throw { kind: 'timeout', message: 'Budi terlalu lama menjawab (lebih dari 2 menit).' };
-        throw { kind: 'network', message: 'Budi sedang tidak bisa dihubungi. Pastikan tunnel aktif lalu coba lagi.' };
+        if (e && e.name === 'AbortError') throw { kind: 'timeout', message: 'Budi terlalu lama menjawab (lebih dari 1 menit).' };
+        throw { kind: 'network', message: 'Gagal terhubung ke internet. Periksa koneksi jaringan kamu lalu coba lagi.' };
       });
   }
 
@@ -365,7 +365,6 @@ PO.budi = (function () {
     return added;
   }
 
-  /* penangkap cepat tanpa AI: kalimat eksplisit "ingat/preferensi" */
   function quickMemory(text) {
     var out = [];
     text.split(/[\n.!?]+/).forEach(function (s) {
@@ -381,7 +380,7 @@ PO.budi = (function () {
     var prompt = 'Tugas: ekstrak preferensi atau fakta TETAP tentang pengguna/usahanya dari pesan di bawah (gaya komunikasi, panggilan, target, batasan, kebiasaan, produk andalan, tujuan bisnis, hal yang tidak disukai). ' +
       'Abaikan pertanyaan biasa dan hal sementara. Jawab HANYA dengan JSON array berisi kalimat pendek bahasa Indonesia, contoh ["Lebih suka jawaban singkat","Target omzet Rp10 juta per bulan"]. Jika tidak ada, jawab [].\n' +
       'Yang sudah diingat: ' + (db.memory.map(function (m) { return m.text; }).join(' | ') || '(kosong)') + '\nPesan pengguna: """' + userText + '"""';
-    callFlow(prompt).then(function (t) {
+    callAI([{ role: 'user', content: prompt }]).then(function (t) {
       var m = t.match(/\[[\s\S]*\]/);
       if (!m) return;
       var arr = JSON.parse(m[0]);
@@ -426,7 +425,7 @@ PO.budi = (function () {
   }
 
   /* ---------- UI: pesan ---------- */
-  function bubble(m, idx) {
+  function bubble(m) {
     var isUser = m.role === 'user';
     var body = h('div', { class: 'budi-md', html: md(m.md) });
     var meta = h('div', { class: 'budi-meta' }, h('span', null, fmtTime(m.at)));
@@ -508,7 +507,7 @@ PO.budi = (function () {
     ed.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
         var sel = window.getSelection(), inList = sel && sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentNode).closest('li');
-        if (inList && !e.ctrlKey && !e.metaKey) return; /* di dalam daftar: Enter = butir baru; Ctrl+Enter = kirim */
+        if (inList && !e.ctrlKey && !e.metaKey) return;
         e.preventDefault(); submit();
       }
       if (e.key === 'Escape') setOpen(false);
@@ -539,7 +538,7 @@ PO.budi = (function () {
 
   function ask(chat, userText) {
     pending[chat.id] = true; if (db.activeId === chat.id) draw();
-    callFlow(buildInput(chat)).then(function (reply) {
+    callAI(buildMessages(chat)).then(function (reply) {
       chat.messages.push({ role: 'bot', md: reply.trim(), at: new Date().toISOString() });
       if (userText) extractMemory(userText);
     }).catch(function (err) {
@@ -569,7 +568,7 @@ PO.budi = (function () {
   function chatView() {
     var chat = activeChat() || newChat();
     var list = h('div', { class: 'budi-scroll', 'aria-live': 'polite' });
-    chat.messages.forEach(function (m, i) { list.appendChild(bubble(m, i)); });
+    chat.messages.forEach(function (m) { list.appendChild(bubble(m)); });
     if (isBusy()) list.appendChild(typing());
     var onlyGreet = chat.messages.length === 1 && chat.messages[0].greet;
     if (onlyGreet && !isBusy()) {
@@ -668,7 +667,7 @@ PO.budi = (function () {
     buildPanel();
   }
 
-  /* ---------- kartu Pengaturan: gaya bicara & koneksi tunnel ---------- */
+  /* ---------- kartu Pengaturan: gaya bicara & API Key ---------- */
   function settingsCard() {
     if (!db) load();
     var p = db.persona;
@@ -682,19 +681,20 @@ PO.budi = (function () {
     paint();
     var call = h('input', { class: 'input', value: p.callName, placeholder: 'Contoh: Kak Licia', maxLength: 30 });
     var extra = h('textarea', { class: 'textarea', placeholder: 'Contoh: Sering kasih analogi dapur, selalu akhiri dengan satu langkah yang bisa langsung kulakukan.', value: p.extra, maxLength: 500 });
-    var tunnelInput = h('input', { class: 'input', value: getTunnelBase(), placeholder: 'https://xxxx.loca.lt atau http://localhost:7860', maxLength: 200 });
+    var keyInput = h('input', {
+      class: 'input',
+      type: 'password',
+      value: getApiKey() === 'TEMPEL_API_KEY_GROQ_KAMU' ? '' : getApiKey(),
+      placeholder: 'gsk_xxxxxxxxxxxxxxxxxxxxxxxx',
+      maxLength: 200
+    });
     function persist() {
       db.persona = { style: st.style, length: st.length, callName: call.value.trim(), extra: extra.value.trim() };
       save();
       try {
-        var t = cleanTunnel(tunnelInput.value);
-        if (t) {
-          window.localStorage.setItem(TUNNEL_KEY, t);
-          tunnelInput.value = t;
-        } else {
-          window.localStorage.removeItem(TUNNEL_KEY);
-          tunnelInput.value = DEFAULT_TUNNEL;
-        }
+        var k = keyInput.value.trim();
+        if (k) window.localStorage.setItem(API_KEY_STORAGE, k);
+        else window.localStorage.removeItem(API_KEY_STORAGE);
       } catch (e) { /* abaikan error storage */ }
     }
     var sample = h('div', { class: 'font-sample' });
@@ -716,7 +716,7 @@ PO.budi = (function () {
       h('div', null, h('div', { class: 'field-label' }, 'Panjang jawaban'), lenBox),
       UI.field('Budi memanggil kamu', call, { hint: 'Kosongkan untuk “kamu”.' }),
       UI.field('Instruksi gaya tambahan', extra, { hint: 'Gaya khusus apa pun, ditulis bebas.' }),
-      UI.field('URL Server AI (Tunnel / Lokal)', tunnelInput, { hint: 'Tempel link baru dari localtunnel/pinggy tanpa perlu edit kode.' }),
+      UI.field('API Key AI (Groq)', keyInput, { hint: 'Ambil gratis di console.groq.com → API Keys (diawali gsk_...).' }),
       h('div', { class: 'row wrap', style: 'gap:8px;align-items:center' },
         UI.btn('Simpan', 'check', 'btn-sm', function () { persist(); UI.toast('Pengaturan Budi disimpan'); }),
         UI.btn('Kembalikan gaya bawaan', null, 'btn-quiet btn-sm', function () { st.style = 'santai'; st.length = 'sedang'; call.value = ''; extra.value = ''; paint(); showSample(); })));
