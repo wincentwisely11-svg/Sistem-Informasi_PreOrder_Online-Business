@@ -8,8 +8,8 @@ PO.budi = (function () {
   var KEY = 'batchin.budi.v1';
 
   /* ---------- koneksi Langflow (di belakang layar, tidak tampil di antarmuka) ---------- */
-  var FLOW_URL = 'http://localhost:7860/api/v1/run/113cf4a6-f575-4e13-b643-2471c7160097';
-  var FLOW_KEY = 'sk-BvivKxSodOpMdbq0sTzf-uSQTPfJNihojIZ-JDk4y4Q';
+  var FLOW_URL = 'https://sanyo-warner-birthday-transmitted.trycloudflare.com/api/v1/run/b7e5375d-7a4e-4d20-9b17-92d15168a842';
+  var FLOW_KEY = 'sk-3RQIKTYxZPsKtrODe9UrsH8RjRL6TVes0BPhmvOejEU';
 
   var STYLES = {
     santai: { label: 'Santai', text: 'Gaya santai dan hangat seperti teman yang jago bisnis. Bahasa Indonesia sehari-hari (aku/kamu), boleh sesekali emoji secukupnya.' },
@@ -172,7 +172,7 @@ PO.budi = (function () {
     function inl(node) {
       var s = '';
       Array.prototype.forEach.call(node.childNodes, function (c) {
-        if (c.nodeType === 3) { s += escMd(c.nodeValue.replace(/ /g, ' ')); return; }
+        if (c.nodeType === 3) { s += escMd(c.nodeValue.replace(/\u00a0/g, ' ')); return; }
         if (c.nodeType !== 1) return;
         var t = c.tagName, inner;
         if (t === 'BR') { s += '\n'; return; }
