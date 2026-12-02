@@ -8,7 +8,7 @@ PO.budi = (function () {
   var KEY = 'batchin.budi.v1';
 
   /* ---------- koneksi Langflow (di belakang layar, tidak tampil di antarmuka) ---------- */
-  var FLOW_URL = 'https://light-symbols-sniff.loca.lt/api/v1/run/b7e5375d-7a4e-4d20-9b17-92d15168a842';
+ var FLOW_URL = 'https://stupid-moons-juggle.loca.lt/api/v1/run/b7e5375d-7a4e-4d20-9b17-92d15168a842';
   var FLOW_KEY = 'sk-3RQIKTYxZPsKtrODe9UrsH8RjRL6TVes0BPhmvOejEU';
 
   var STYLES = {
