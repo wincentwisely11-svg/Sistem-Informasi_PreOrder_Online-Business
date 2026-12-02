@@ -11,7 +11,7 @@ PO.budi = (function () {
   /* ---------- koneksi Groq Cloud API (bebas CORS & aktif 24 jam di Vercel) ---------- */
   var DEFAULT_GROQ_KEY = 'TEMPEL_API_KEY_GROQ_KAMU';
   var GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
-  var GROQ_MODEL = 'llama-3.3-70b-versatile';
+  var GROQ_MODEL = 'llama-3.1-8b-instant';
 
   function initKeyFromQuery() {
     try {
