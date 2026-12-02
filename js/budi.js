@@ -8,7 +8,7 @@ PO.budi = (function () {
   var TUNNEL_KEY = 'batchin.budi.tunnel';
 
   /* ---------- koneksi Langflow (bisa diganti dinamis lewat ?tunnel= atau Pengaturan) ---------- */
-  var DEFAULT_TUNNEL = 'https://pretty-ways-wait.loca.lt';
+  var DEFAULT_TUNNEL = 'https://strong-days-wait.loca.lt/';
   var FLOW_ID = 'b7e5375d-7a4e-4d20-9b17-92d15168a842';
   var FLOW_KEY = 'sk-3RQIKTYxZPsKtrODe9UrsH8RjRL6TVes0BPhmvOejEU';
 
