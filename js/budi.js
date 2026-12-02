@@ -1,15 +1,48 @@
 /* budi.js — Budi, asisten AI & konsultan bisnis pre-order.
    Terhubung ke alur Langflow (POST /api/v1/run/<id>, header x-api-key).
-   Fitur: pesan kaya (tebal/miring/garis bawah/daftar), riwayat chat, chat baru,
-   memori preferensi lintas chat, gaya bicara yang bisa diatur. */
+   Mendukung penggantian URL tunnel dinamis lewat parameter ?tunnel= atau Pengaturan tanpa perlu edit kode ulang. */
 window.PO = window.PO || {};
 PO.budi = (function () {
   var U = PO.util, S = PO.store, I = PO.icons, UI = PO.ui, h = U.h;
   var KEY = 'batchin.budi.v1';
+  var TUNNEL_KEY = 'batchin.budi.tunnel';
 
-  /* ---------- koneksi Langflow (di belakang layar, tidak tampil di antarmuka) ---------- */
- var FLOW_URL = 'https://stupid-moons-juggle.loca.lt/api/v1/run/b7e5375d-7a4e-4d20-9b17-92d15168a842';
+  /* ---------- koneksi Langflow (bisa diganti dinamis lewat ?tunnel= atau Pengaturan) ---------- */
+  var DEFAULT_TUNNEL = 'https://pretty-ways-wait.loca.lt';
+  var FLOW_ID = 'b7e5375d-7a4e-4d20-9b17-92d15168a842';
   var FLOW_KEY = 'sk-3RQIKTYxZPsKtrODe9UrsH8RjRL6TVes0BPhmvOejEU';
+
+  function cleanTunnel(u) {
+    return String(u || '').trim().replace(/\/api\/v1\/run\/.*$/i, '').replace(/\/+$/, '');
+  }
+
+  function initTunnelFromQuery() {
+    try {
+      var q = new URLSearchParams(window.location.search).get('tunnel');
+      if (q) {
+        var cleaned = cleanTunnel(q);
+        if (cleaned) window.localStorage.setItem(TUNNEL_KEY, cleaned);
+        if (window.history && window.history.replaceState) {
+          var url = new URL(window.location.href);
+          url.searchParams.delete('tunnel');
+          window.history.replaceState({}, document.title, url.toString());
+        }
+      }
+    } catch (e) { /* abaikan jika browser membatasi URLSearchParams/localStorage */ }
+  }
+  initTunnelFromQuery();
+
+  function getTunnelBase() {
+    try {
+      var saved = cleanTunnel(window.localStorage.getItem(TUNNEL_KEY));
+      if (saved) return saved;
+    } catch (e) { /* fallback ke default */ }
+    return cleanTunnel(DEFAULT_TUNNEL);
+  }
+
+  function getFlowUrl() {
+    return getTunnelBase() + '/api/v1/run/' + FLOW_ID;
+  }
 
   var STYLES = {
     santai: { label: 'Santai', text: 'Gaya santai dan hangat seperti teman yang jago bisnis. Bahasa Indonesia sehari-hari (aku/kamu), boleh sesekali emoji secukupnya.' },
@@ -294,7 +327,7 @@ PO.budi = (function () {
     var headers = { 'Content-Type': 'application/json', 'x-api-key': FLOW_KEY, 'Bypass-Tunnel-Reminder': 'true' };
     var ctl = window.AbortController ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctl) ctl.abort(); }, 120000);
-    return fetch(FLOW_URL, { method: 'POST', headers: headers, signal: ctl ? ctl.signal : undefined,
+    return fetch(getFlowUrl(), { method: 'POST', headers: headers, signal: ctl ? ctl.signal : undefined,
       body: JSON.stringify({ output_type: 'chat', input_type: 'chat', input_value: input, session_id: U.uid('budi') }) })
       .then(function (res) {
         clearTimeout(timer);
@@ -312,7 +345,7 @@ PO.budi = (function () {
         console.error('Budi (Langflow):', e);
         if (e && e.kind) throw e;
         if (e && e.name === 'AbortError') throw { kind: 'timeout', message: 'Budi terlalu lama menjawab (lebih dari 2 menit).' };
-        throw { kind: 'network', message: 'Budi sedang tidak bisa dihubungi. Coba lagi sebentar lagi, atau hubungi admin sistem jika terus berulang.' };
+        throw { kind: 'network', message: 'Budi sedang tidak bisa dihubungi. Pastikan tunnel aktif lalu coba lagi.' };
       });
   }
 
@@ -593,7 +626,6 @@ PO.budi = (function () {
 
   function draw() {
     if (!panel) return;
-    var title = U.$('.budi-title', panel);
     var back = view !== 'chat';
     var head = U.$('.budi-head', panel);
     U.clear(head);
@@ -636,7 +668,7 @@ PO.budi = (function () {
     buildPanel();
   }
 
-  /* ---------- kartu Pengaturan: gaya bicara ---------- */
+  /* ---------- kartu Pengaturan: gaya bicara & koneksi tunnel ---------- */
   function settingsCard() {
     if (!db) load();
     var p = db.persona;
@@ -650,9 +682,20 @@ PO.budi = (function () {
     paint();
     var call = h('input', { class: 'input', value: p.callName, placeholder: 'Contoh: Kak Licia', maxLength: 30 });
     var extra = h('textarea', { class: 'textarea', placeholder: 'Contoh: Sering kasih analogi dapur, selalu akhiri dengan satu langkah yang bisa langsung kulakukan.', value: p.extra, maxLength: 500 });
+    var tunnelInput = h('input', { class: 'input', value: getTunnelBase(), placeholder: 'https://xxxx.loca.lt atau http://localhost:7860', maxLength: 200 });
     function persist() {
       db.persona = { style: st.style, length: st.length, callName: call.value.trim(), extra: extra.value.trim() };
       save();
+      try {
+        var t = cleanTunnel(tunnelInput.value);
+        if (t) {
+          window.localStorage.setItem(TUNNEL_KEY, t);
+          tunnelInput.value = t;
+        } else {
+          window.localStorage.removeItem(TUNNEL_KEY);
+          tunnelInput.value = DEFAULT_TUNNEL;
+        }
+      } catch (e) { /* abaikan error storage */ }
     }
     var sample = h('div', { class: 'font-sample' });
     function showSample() {
@@ -673,6 +716,7 @@ PO.budi = (function () {
       h('div', null, h('div', { class: 'field-label' }, 'Panjang jawaban'), lenBox),
       UI.field('Budi memanggil kamu', call, { hint: 'Kosongkan untuk “kamu”.' }),
       UI.field('Instruksi gaya tambahan', extra, { hint: 'Gaya khusus apa pun, ditulis bebas.' }),
+      UI.field('URL Server AI (Tunnel / Lokal)', tunnelInput, { hint: 'Tempel link baru dari localtunnel/pinggy tanpa perlu edit kode.' }),
       h('div', { class: 'row wrap', style: 'gap:8px;align-items:center' },
         UI.btn('Simpan', 'check', 'btn-sm', function () { persist(); UI.toast('Pengaturan Budi disimpan'); }),
         UI.btn('Kembalikan gaya bawaan', null, 'btn-quiet btn-sm', function () { st.style = 'santai'; st.length = 'sedang'; call.value = ''; extra.value = ''; paint(); showSample(); })));
