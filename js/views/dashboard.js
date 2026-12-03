@@ -82,7 +82,7 @@ PO.views.dashboard = (function () {
     var targetNote = set.monthlyTarget ? U.compactRupiah(rev) + ' dari ' + U.compactRupiah(set.monthlyTarget) : 'Atur target di Pengaturan';
 
     return h('div', null,
-      UI.pageHead('Ringkasan', set.businessName + ' · ' + U.monthLabel(new Date()), [UI.btn('Pesanan baru', 'plus', '', function () { PO.views.orders.openForm(); })]),
+      UI.pageHead('Ringkasan', set.businessName + ' · ' + U.monthLabel(new Date()), [UI.btn('Create Order', 'plus', '', function () { PO.views.orders.openForm(); })]),
       h('div', { class: 'kpi-grid' },
         kpi('Pendapatan', 'wallet', U.compactRupiah(rev), delta(rev, prev)),
         kpi('Laba bersih', 'sparkles', U.compactRupiah(rev - exp), 'Pengeluaran ' + U.compactRupiah(exp)),

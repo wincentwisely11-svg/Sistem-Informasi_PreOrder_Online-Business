@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Licia's Bakehouse — Kue Segar Pre-Order, Dikelola Rapi Bersama Batchin</title>
+  <meta name="description" content="Licia's Bakehouse: bakery rumahan pre-order berbasis batch. Kue fresh baked sesuai kuota, estimasi siap jelas, dan pengelolaan PO rapi bersama Batchin." />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="landing.css" />
+  <script src="js/auth.js"></script>
+</head>
+<body>
+
+  <!-- ===== NAVBAR ===== -->
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a class="brand" href="#top">
+        <img src="assets/images/logo-mark.svg" alt="Logo Licia's Bakehouse" />
+        <span class="brand-text">
+          <span class="brand-name">Licia's Bakehouse</span>
+          <span class="brand-batchin">● Powered by ThePreOrder</span>
+        </span>
+      </a>
+
+      <nav aria-label="Navigasi utama">
+        <ul class="nav-links" id="navLinks">
+          <li><a href="#keunggulan">Keunggulan</a></li>
+          <li><a href="#menu">Menu &amp; Batch PO</a></li>
+          <li><a href="#cara-kerja">Cara Pesan</a></li>
+          <li><a href="#testimoni">Testimoni &amp; FAQ</a></li>
+        </ul>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="nav-cta" id="navCta">
+          <a class="btn btn-ghost btn-sm" href="index.html">Masuk</a>
+          <a class="btn btn-primary btn-sm" href="index.html#daftar">Daftar Akun</a>
+        </div>
+        <button class="nav-toggle" id="navToggle" aria-label="Buka menu navigasi" aria-expanded="false">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===== HERO ===== -->
+  <section class="hero" id="top">
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <span class="hero-badge"><span class="dot"></span> Batch pre-order minggu ini sudah dibuka</span>
+        <h1>Kue hangat buatan rumah, <em>dipesan tepat waktu</em>, dinikmati saat paling segar.</h1>
+        <p class="hero-sub">
+          Licia's Bakehouse memanggang berdasarkan kuota batch, bukan stok etalase.
+          Pesananmu masuk antrean produksi, lengkap dengan estimasi siap dan status yang bisa
+          dipantau kapan saja. Untuk pemilik usaha, semua PO dikelola rapi lewat Batchin.
+        </p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="index.html#daftar">🧁 Daftar &amp; Pesan Sekarang</a>
+          <a class="btn btn-ghost" href="index.html">Masuk ke Akun</a>
+          <a class="btn btn-grape" href="#cara-kerja">Lihat Alur PO</a>
+        </div>
+        <div class="hero-meta">
+          <span>🔥 Fresh baked per batch</span>
+          <span>🕒 Estimasi siap transparan</span>
+          <span>📦 Ambil / antar sesuai jadwal</span>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="frame">
+          <img class="img-cover" src="assets/images/hero-bakery.svg" alt="Etalase bakery hangat berisi kue, roti, dan pastry segar" />
+        </div>
+        <div class="float-card float-batch">
+          <span class="lbl">Batch #12 — Sabtu</span><br />
+          Kuota <strong>8/12</strong> terisi
+        </div>
+        <div class="float-card float-status">
+          <span class="lbl">Status pesanan</span><br />
+          <strong>Adonan dikocok 🥣</strong> — siap ±2 hari
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== KEUNGGULAN ===== -->
+  <section id="keunggulan">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Kenapa pre-order batch?</span>
+        <h2>Kualitas terjaga, karena produksinya terukur</h2>
+        <p>Kami tidak menumpuk stok. Setiap kue dipanggang sesuai kuota batch yang jelas — hasilnya selalu segar, dan pesananmu tidak pernah "kebetulan kosong".</p>
+      </div>
+
+      <div class="features-grid">
+        <div class="feature-card reveal">
+          <div class="feature-icon">🥧</div>
+          <h3>Fresh by Design</h3>
+          <p>Produksi terukur per batch: kue dipanggang mendekati jadwal ambil/kirim, bukan didiamkan di etalase. Tekstur dan aroma berada di puncaknya saat sampai ke tanganmu.</p>
+        </div>
+        <div class="feature-card reveal">
+          <div class="feature-icon">📊</div>
+          <h3>Kuota &amp; Antrean Jelas</h3>
+          <p>Setiap menu punya kuota batch dan slot antrean produksi. Terlihat jelas sebelum memesan — tidak ada janji kosong, tidak ada kue terburu-buru.</p>
+        </div>
+        <div class="feature-card reveal">
+          <div class="feature-icon">🔔</div>
+          <h3>Estimasi &amp; Status Transparan</h3>
+          <p>Perkiraan waktu siap ditampilkan sejak awal, dan status pesanan (diterima → diproses → siap) bisa dipantau dari akunmu tanpa perlu tanya-tanya.</p>
+        </div>
+        <div class="feature-card reveal">
+          <div class="feature-icon">🗂️</div>
+          <h3>Pemesanan Terstruktur</h3>
+          <p>Semua PO tercatat rapi: menu, jumlah, catatan, jadwal. Riwayat pesanan tersimpan sehingga repeat order favoritmu tinggal beberapa klik.</p>
+        </div>
+        <div class="feature-card reveal">
+          <div class="feature-icon">🤖</div>
+          <h3>Dibantu Budi, Asisten AI</h3>
+          <p>Untuk pemilik usaha: asisten bisnis Budi membantu rangkum antrean produksi, ingatkan kuota, dan pantau performa menu terlaris lewat sistem Batchin.</p>
+        </div>
+        <div class="feature-card reveal">
+          <div class="feature-icon">💚</div>
+          <h3>Skala Kecil, Rasa Serius</h3>
+          <p>Dapur rumahan dengan resep andalan keluarga. Batch kecil berarti setiap loyang benar-benar diperhatikan, dari adonan sampai kemasan.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== BRAND STORY ===== -->
+  <section class="section-alt">
+    <div class="container story-grid">
+      <div class="story-visual">
+        <img class="img-cover" src="assets/images/story-kitchen.svg" alt="Dapur rumahan Licia yang sedang menyiapkan adonan kue" />
+      </div>
+      <div class="story-copy">
+        <span class="eyebrow">Cerita di balik nampan</span>
+        <h2>Dari dapur rumah Ci Felicia, dikelola dengan sistem yang rapi</h2>
+        <p>
+          Licia's Bakehouse dimulai dari pesanan teman dan tetangga yang percaya pada rasa kue
+          buatan Ci Felicia. Seiring pesanan bertumbuh, daftar pesanan di buku tulis digantikan
+          oleh <strong>Batchin</strong> — platform manajemen pre-order dengan kuota batch,
+          antrean produksi, dan asisten AI Budi.
+        </p>
+        <ul class="story-points">
+          <li><span class="tick">✓</span> Kuota batch real-time: pelanggan tahu slot tersisa sebelum order</li>
+          <li><span class="tick">✓</span> Antrean produksi otomatis: oven dipakai efisien, tidak ada pesanan tertinggal</li>
+          <li><span class="tick">✓</span> Estimasi siap dihitung dari jadwal panggang, bukan tebakan</li>
+          <li><span class="tick">✓</span> Budi, asisten AI, bantu rekap penjualan dan saran menu prioritas</li>
+        </ul>
+        <div class="hero-cta" style="margin-top:24px">
+          <a class="btn btn-grape" href="index.html#daftar">Buat Akun &amp; Mulai Pesan</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== MENU / BATCH PO ===== -->
+  <section id="menu">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Menu unggulan</span>
+        <h2>Pilihan favorit di batch minggu ini</h2>
+        <p>Semua menu dibuka sebagai pre-order dengan kuota terbatas. Klaim slotmu sebelum kuota batch penuh.</p>
+      </div>
+
+      <div class="products-grid">
+        <article class="product-card reveal">
+          <div class="product-thumb">
+            <img src="assets/images/product-nastar.svg" alt="Toples nastar nanas dan putri salju" />
+            <span class="batch-chip">Batch #12 · 8/12</span>
+            <span class="po-chip">PRE-ORDER</span>
+          </div>
+          <div class="product-body">
+            <h3>Nastar &amp; Putri Salju (Toples)</h3>
+            <p>Nanas segar dimasak sendiri, kulit lembut lumer. Favorit wajib tiap musim.</p>
+            <div class="quota-bar"><i style="width:67%"></i></div>
+            <span class="quota-label">Kuota terisi 8 dari 12 slot</span>
+            <div class="product-meta">
+              <span class="price">Rp 120.000</span>
+              <span class="est">Siap ±3 hari</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="product-card reveal">
+          <div class="product-thumb">
+            <img src="assets/images/product-brownies.svg" alt="Potongan brownies cokelat lumer dengan choco chip" />
+            <span class="batch-chip">Batch #12 · 5/10</span>
+            <span class="po-chip">PRE-ORDER</span>
+          </div>
+          <div class="product-body">
+            <h3>Fudgy Brownies Potong</h3>
+            <p>Cokelat pekat, tekstur fudgy, taburan choco chip. Bikin ludes di satu sesi.</p>
+            <div class="quota-bar"><i style="width:50%"></i></div>
+            <span class="quota-label">Kuota terisi 5 dari 10 slot</span>
+            <div class="product-meta">
+              <span class="price">Rp 95.000</span>
+              <span class="est">Siap ±2 hari</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="product-card reveal">
+          <div class="product-thumb">
+            <img src="assets/images/product-lavacake.svg" alt="Kue lapis cokelat lumer dengan ganache menetes" />
+            <span class="batch-chip">Batch #12 · 4/6</span>
+            <span class="po-chip">PRE-ORDER</span>
+          </div>
+          <div class="product-body">
+            <h3>Choco Lava Layer Cake</h3>
+            <p>Lapisan cokelit dengan ganache lumer. Dipanggang mendekati jam pengambilan.</p>
+            <div class="quota-bar"><i style="width:67%"></i></div>
+            <span class="quota-label">Kuota terisi 4 dari 6 slot</span>
+            <div class="product-meta">
+              <span class="price">Rp 185.000</span>
+              <span class="est">Siap ±2 hari</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="product-card reveal">
+          <div class="product-thumb">
+            <img src="assets/images/product-croissant.svg" alt="Croissant butter keemasan di atas linen" />
+            <span class="batch-chip">Batch #13 · 2/8</span>
+            <span class="po-chip">PRE-ORDER</span>
+          </div>
+          <div class="product-body">
+            <h3>Butter Croissant (isi 6)</h3>
+            <p>Laminasi manual dengan butter premium, renyah di luar, lembut berlapis di dalam.</p>
+            <div class="quota-bar"><i style="width:25%"></i></div>
+            <span class="quota-label">Kuota terisi 2 dari 8 slot</span>
+            <div class="product-meta">
+              <span class="price">Rp 110.000</span>
+              <span class="est">Siap Sabtu, 09.00</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="product-card reveal">
+          <div class="product-thumb">
+            <img src="assets/images/product-bananabread.svg" alt="Roti pisang panggang dengan irisan pisang" />
+            <span class="batch-chip">Batch #13 · 7/10</span>
+            <span class="po-chip">PRE-ORDER</span>
+          </div>
+          <div class="product-body">
+            <h3>Banana Bread Loaf</h3>
+            <p>Pisang matang penuh aroma, moist, dan manisnya alami. Cocok untuk sarapan.</p>
+            <div class="quota-bar"><i style="width:70%"></i></div>
+            <span class="quota-label">Kuota terisi 7 dari 10 slot</span>
+            <div class="product-meta">
+              <span class="price">Rp 78.000</span>
+              <span class="est">Siap ±2 hari</span>
+            </div>
+          </div>
+        </article>
+
+        <article class="product-card reveal">
+          <div class="product-thumb">
+            <img src="assets/images/product-kastengel.svg" alt="Kastengel keju dan cheese stick dalam kemasan" />
+            <span class="batch-chip">Batch #13 · 9/12</span>
+            <span class="po-chip">PRE-ORDER</span>
+          </div>
+          <div class="product-body">
+            <h3>Kastengel &amp; Cheese Stick</h3>
+            <p>Keju tua diparut melimpah, dipanggang renyah tahan lama. Camilan lebaran andalan.</p>
+            <div class="quota-bar"><i style="width:75%"></i></div>
+            <span class="quota-label">Kuota terisi 9 dari 12 slot</span>
+            <div class="product-meta">
+              <span class="price">Rp 135.000</span>
+              <span class="est">Siap ±3 hari</span>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <p style="text-align:center; margin-top:32px; color:var(--muted); font-size:14px">
+        Harga &amp; kuota di atas adalah contoh tampilan sistem. Daftar untuk melihat menu batch terbaru.
+      </p>
+    </div>
+  </section>
+
+  <!-- ===== CARA KERJA ===== -->
+  <section id="cara-kerja" class="section-alt">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Cara pesan</span>
+        <h2>Empat langkah, dari pilih kue sampai tiba di tanganmu</h2>
+      </div>
+      <div class="steps-grid">
+        <div class="step-card reveal">
+          <div class="step-num">1</div>
+          <h3>Buat Akun / Masuk</h3>
+          <p>Daftar sekali lewat tombol Daftar Akun. Datamu dipakai untuk riwayat dan status pesanan.</p>
+          <span class="step-arrow" aria-hidden="true">›</span>
+        </div>
+        <div class="step-card reveal">
+          <div class="step-num">2</div>
+          <h3>Pilih Menu &amp; Batch</h3>
+          <p>Pilih produk pre-order, lihat sisa kuota dan estimasi siap, lalu kirim pesanan.</p>
+          <span class="step-arrow" aria-hidden="true">›</span>
+        </div>
+        <div class="step-card reveal">
+          <div class="step-num">3</div>
+          <h3>Dipantau Hingga Siap</h3>
+          <p>Pesanan masuk antrean produksi. Pantau status diterima, diproses, hingga siap dari akunmu.</p>
+          <span class="step-arrow" aria-hidden="true">›</span>
+        </div>
+        <div class="step-card reveal">
+          <div class="step-num">4</div>
+          <h3>Ambil / Diterima</h3>
+          <p>Ambil di dapur Licia sesuai jadwal, atau pilih pengiriman pada hari kue siap.</p>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:center; margin-top:36px">
+        <a class="btn btn-primary" href="index.html#daftar">Mulai — Daftar Akun</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== TESTIMONI & FAQ ===== -->
+  <section id="testimoni">
+    <div class="container">
+      <div class="section-head">
+        <span class="eyebrow">Kata mereka</span>
+        <h2>Langganan yang kembali setiap batch</h2>
+      </div>
+
+      <div class="quotes-grid">
+        <div class="quote-card reveal">
+          <div class="stars">★★★★★</div>
+          <p>"Nastarnya selalu fresh karena memang pre-order per batch. Estimasi siapnya akurat, nggak pernah zonk."</p>
+          <div class="quote-who">
+            <span class="ava">SW</span>
+            <div><div class="who-name">Sinta W.</div><div class="who-role">Langganan batch mingguan</div></div>
+          </div>
+        </div>
+        <div class="quote-card reveal">
+          <div class="stars">★★★★★</div>
+          <p>"Bisa lihat status pesanan tanpa chat terus-menerus itu enak banget. Pas statusnya 'siap', larinya ke tempat."</p>
+          <div class="quote-who">
+            <span class="ava">DP</span>
+            <div><div class="who-name">Dimas P.</div><div class="who-role">Pelanggan sejak 2025</div></div>
+          </div>
+        </div>
+        <div class="quote-card reveal">
+          <div class="stars">★★★★★</div>
+          <p>"Sebagai sesama pemilik usaha kue, sistem kuota batchnya bikin produksi jadi tenang dan terukur."</p>
+          <div class="quote-who">
+            <span class="ava">RA</span>
+            <div><div class="who-name">Rina A.</div><div class="who-role">Pemilik bakery rumahan</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-head" style="margin-top:64px">
+        <span class="eyebrow">FAQ</span>
+        <h2>Pertanyaan yang sering ditanya</h2>
+      </div>
+      <div class="faq-list">
+        <details class="faq" open>
+          <summary>Kenapa harus pre-order, bukan langsung beli?</summary>
+          <p>Agar setiap kue dipanggang pada waktunya, bukan disimpan menunggu pembeli. Kuota batch menjaga kualitas dan memastikan pesananmu pasti dibuat.</p>
+        </details>
+        <details class="faq">
+          <summary>Estimasi waktu siap dihitung dari mana?</summary>
+          <p>Dari jadwal produksi batch dan antrean pesanan yang ada. Angka estimasi ditampilkan sebelum kamu memesan dan diperbarui saat status berubah.</p>
+        </details>
+        <details class="faq">
+          <summary>Apakah harus punya akun untuk memesan?</summary>
+          <p>Ya. Akun menyimpan riwayat PO, status pesanan, dan detail pengambilan — supaya tidak ada pesanan yang tercecer lewat chat.</p>
+        </details>
+        <details class="faq">
+          <summary>Saya pemilik usaha kue rumahan. Bisa pakai Batchin juga?</summary>
+          <p>Bisa. Batchin menyediakan kuota batch, antrean produksi, laporan, dan asisten AI Budi untuk membantu mengelola pre-order usahamu.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== CTA BANNER ===== -->
+  <section>
+    <div class="container">
+      <div class="cta-banner reveal">
+        <h2>Slot batch minggu ini terbatas</h2>
+        <p>Buat akun sekarang untuk memesan menu terbaru, memantau status &amp; riwayat PO — atau masuk untuk mengelola usahamu di Batchin.</p>
+        <div class="cta-actions">
+          <a class="btn btn-cta-light" href="index.html#daftar">Buat Akun Gratis</a>
+          <a class="btn btn-outline-light" href="index.html">Masuk ke Akun</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-col">
+          <a class="brand" href="#top">
+            <img src="assets/images/logo-mark.svg" alt="Logo Licia's Bakehouse" />
+            <span class="brand-text">
+              <span class="brand-name">Licia's Bakehouse</span>
+              <span class="brand-batchin">● Powered by ThePreOrder</span>
+            </span>
+          </a>
+          <p class="footer-about">
+            Bakery rumahan berbasis pre-order batch. Kue segar yang dipanggang sesuai jadwal,
+            dikelola dengan sistem Batchin: kuota, antrean produksi, estimasi siap,
+            dan asisten AI Budi.
+          </p>
+        </div>
+        <div class="footer-col">
+          <h4>Jelajahi</h4>
+          <ul>
+            <li><a href="#keunggulan">Keunggulan</a></li>
+            <li><a href="#menu">Menu &amp; Batch PO</a></li>
+            <li><a href="#cara-kerja">Cara Pesan</a></li>
+            <li><a href="#testimoni">Testimoni &amp; FAQ</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Akun</h4>
+          <ul>
+            <li><a href="index.html">Masuk (Login)</a></li>
+            <li><a href="index.html#daftar">Daftar Akun</a></li>
+            <li><a href="Customer/customer.html">Area Pelanggan</a></li>
+            <li><a href="admin.html">Portal Pemilik Usaha</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h4>Hubungi Kami</h4>
+          <ul>
+            <li><a href="https://wa.me/6281234567890" target="_blank" rel="noopener">WhatsApp — 0812-3456-7890</a></li>
+            <li><a href="mailto:hello@liciasbakehouse.com">hello@liciasbakehouse.com</a></li>
+            <li><a href="https://instagram.com" target="_blank" rel="noopener">Instagram @liciasbakehouse</a></li>
+            <li><a href="https://tiktok.com" target="_blank" rel="noopener">TikTok @liciasbakehouse</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 Licia's Bakehouse × Batchin. Dibuat untuk UAS MIS.</span>
+        <span>Dapur rumahan · Pre-order batch · Made with 🧁</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="js/landing.js"></script>
+</body>
+</html>

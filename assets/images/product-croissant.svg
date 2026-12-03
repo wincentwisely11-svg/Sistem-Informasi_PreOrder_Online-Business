@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-label="Croissant butter pastry keemasan dengan taburan almond">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF3DF"/><stop offset="1" stop-color="#F2DCBF"/></linearGradient>
+    <linearGradient id="cr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9B36E"/><stop offset="1" stop-color="#B9722F"/></linearGradient>
+  </defs>
+  <rect width="640" height="480" fill="url(#bg)"/>
+  <circle cx="540" cy="100" r="80" fill="#F7DCAE" opacity=".6"/>
+  <!-- linen -->
+  <path d="M60 400 q260 -60 520 0 l0 40 l-520 0 z" fill="#E8B7A0" opacity=".8"/>
+  <path d="M60 400 q260 -60 520 0" fill="none" stroke="#D69878" stroke-width="6"/>
+  <!-- big croissant -->
+  <g transform="translate(120,150) rotate(-8)">
+    <path d="M20 160 Q-10 80 60 30 Q110 -6 170 30 Q240 80 210 160 Q160 210 115 175 Q60 215 20 160 Z" fill="url(#cr)"/>
+    <path d="M40 140 Q20 80 80 40 M100 170 Q60 130 78 60 M160 170 Q110 120 130 55 M190 140 Q150 90 160 40" fill="none" stroke="#8A4E22" stroke-width="7" stroke-linecap="round" opacity=".85"/>
+  </g>
+  <!-- second croissant -->
+  <g transform="translate(400,260) rotate(14) scale(.72)">
+    <path d="M20 160 Q-10 80 60 30 Q110 -6 170 30 Q240 80 210 160 Q160 210 115 175 Q60 215 20 160 Z" fill="url(#cr)"/>
+    <path d="M100 170 Q60 130 78 60 M160 170 Q110 120 130 55" fill="none" stroke="#8A4E22" stroke-width="8" stroke-linecap="round" opacity=".85"/>
+  </g>
+  <!-- almonds -->
+  <g fill="#C98A4B">
+    <ellipse cx="500" cy="180" rx="14" ry="9" transform="rotate(-20 500 180)"/><ellipse cx="540" cy="210" rx="12" ry="8" transform="rotate(25 540 210)"/><ellipse cx="470" cy="220" rx="11" ry="7" transform="rotate(10 470 220)"/>
+  </g>
+  <g stroke="#E8C79A" stroke-width="5" fill="none" stroke-linecap="round" opacity=".9">
+    <path d="M320 90 q10 -16 0 -30"/><path d="M360 80 q10 -16 0 -30"/>
+  </g>
+</svg>

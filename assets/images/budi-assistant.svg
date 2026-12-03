@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 260" role="img" aria-label="Ilustrasi asisten AI Budi membantu antrean produksi batch">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F5ECFF"/><stop offset="1" stop-color="#E9F6E7"/></linearGradient>
+    <linearGradient id="bd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B5CF6"/><stop offset="1" stop-color="#6B21A8"/></linearGradient>
+  </defs>
+  <rect width="320" height="260" rx="20" fill="url(#bg)"/>
+  <!-- robot Budi -->
+  <g transform="translate(70,50)">
+    <rect x="-6" y="98" width="110" height="34" rx="14" fill="url(#bd)"/>
+    <rect x="18" y="26" width="64" height="60" rx="18" fill="#FDF9FF" stroke="#6B21A8" stroke-width="4"/>
+    <circle cx="38" cy="54" r="6" fill="#4C1D95"/><circle cx="62" cy="54" r="6" fill="#4C1D95"/>
+    <path d="M36 66 q14 10 28 0" stroke="#4C1D95" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <line x1="50" y1="8" x2="50" y2="26" stroke="#6B21A8" stroke-width="5"/>
+    <circle cx="50" cy="4" r="6" fill="#A78BFA"/>
+    <text x="50" y="126" text-anchor="middle" font-family="Arial" font-size="13" font-weight="700" fill="#FDF9FF">Budi</text>
+  </g>
+  <!-- queue kanban -->
+  <g transform="translate(200,40)">
+    <rect x="0" y="0" width="96" height="170" rx="14" fill="#FDF9FF" stroke="#C4B5FD" stroke-width="3"/>
+    <rect x="12" y="12" width="72" height="12" rx="6" fill="#DDD6FE"/>
+    <rect x="12" y="34" width="72" height="26" rx="8" fill="#E9F6E7"/>
+    <rect x="18" y="42" width="30" height="5" rx="2.5" fill="#86BE7B"/>
+    <rect x="18" y="52" width="48" height="4" rx="2" fill="#B9D8B2"/>
+    <rect x="12" y="68" width="72" height="26" rx="8" fill="#FFF4D6"/>
+    <rect x="18" y="76" width="40" height="5" rx="2.5" fill="#E3B577"/>
+    <rect x="18" y="86" width="30" height="4" rx="2" fill="#EBD3A8"/>
+    <rect x="12" y="102" width="72" height="26" rx="8" fill="#EDE9FE"/>
+    <rect x="18" y="110" width="36" height="5" rx="2.5" fill="#A78BFA"/>
+    <rect x="18" y="120" width="44" height="4" rx="2" fill="#C4B5FD"/>
+    <circle cx="84" cy="156" r="9" fill="#6B21A8"/>
+    <path d="M80 156 l3 4 l6 -8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>
+  </g>
+</svg>

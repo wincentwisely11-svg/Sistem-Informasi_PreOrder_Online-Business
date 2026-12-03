@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" role="img" aria-label="Potongan brownies cokelat lumer dengan taburan choco chip">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBF1E6"/><stop offset="1" stop-color="#EFDCC5"/></linearGradient>
+    <linearGradient id="br" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7A4A34"/><stop offset="1" stop-color="#4A2A1D"/></linearGradient>
+    <linearGradient id="cut" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8B5A3E"/><stop offset="1" stop-color="#5E3826"/></linearGradient>
+  </defs>
+  <rect width="640" height="480" fill="url(#bg)"/>
+  <circle cx="560" cy="90" r="80" fill="#F3DBB8" opacity=".6"/>
+  <!-- board -->
+  <ellipse cx="320" cy="420" rx="280" ry="34" fill="#C89B6C"/>
+  <!-- whole slab -->
+  <g transform="translate(140,120)">
+    <rect x="0" y="0" width="300" height="210" rx="18" fill="url(#br)"/>
+    <rect x="0" y="0" width="300" height="46" rx="18" fill="#936044"/>
+    <circle cx="50" cy="80" r="7" fill="#3B2418"/><circle cx="120" cy="120" r="8" fill="#3B2418"/><circle cx="210" cy="70" r="7" fill="#3B2418"/><circle cx="160" cy="170" r="8" fill="#3B2418"/><circle cx="260" cy="140" r="7" fill="#3B2418"/>
+    <circle cx="80" cy="20" r="5" fill="#4A2A1D"/><circle cx="180" cy="26" r="5" fill="#4A2A1D"/><circle cx="250" cy="16" r="5" fill="#4A2A1D"/>
+  </g>
+  <!-- cut slice -->
+  <g transform="translate(400,250)">
+    <path d="M0 0 h150 v150 l-150 0 z" fill="url(#cut)"/>
+    <rect x="0" y="0" width="150" height="30" fill="#936044"/>
+    <circle cx="40" cy="70" r="5" fill="#3B2418"/><circle cx="100" cy="110" r="6" fill="#3B2418"/><circle cx="60" cy="120" r="5" fill="#3B2418"/>
+    <path d="M0 150 q75 -20 150 0" fill="none" stroke="#5E3826" stroke-width="4"/>
+  </g>
+  <!-- choco chips -->
+  <g fill="#4A2A1D">
+    <circle cx="120" cy="430" r="8"/><circle cx="480" cy="445" r="7"/><circle cx="560" cy="420" r="6"/><circle cx="60" cy="90" r="6"/>
+  </g>
+  <g stroke="#D9B98C" stroke-width="5" fill="none" stroke-linecap="round" opacity=".9">
+    <path d="M470 200 q8 -14 0 -28"/><path d="M510 190 q8 -14 0 -28"/>
+  </g>
+</svg>

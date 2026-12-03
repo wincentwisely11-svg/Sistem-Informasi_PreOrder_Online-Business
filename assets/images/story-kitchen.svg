@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 560" role="img" aria-label="Dapur rumahan Licia sedang menyiapkan adonan kue">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBF0E1"/><stop offset="1" stop-color="#F1DDC4"/></linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C99B6C"/><stop offset="1" stop-color="#A87B4E"/></linearGradient>
+    <radialGradient id="lamp" cx="50%" cy="0%" r="60%"><stop offset="0" stop-color="#FFD9A0" stop-opacity=".8"/><stop offset="1" stop-color="#FFD9A0" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="720" height="560" fill="url(#bg)"/>
+  <!-- window -->
+  <rect x="470" y="60" width="180" height="150" rx="12" fill="#FBEFD8" stroke="#A87B4E" stroke-width="8"/>
+  <circle cx="530" cy="110" r="22" fill="#FFB55F"/>
+  <path d="M500 165 q30 -20 60 0 q30 18 60 -4" fill="none" stroke="#A8C08A" stroke-width="6"/>
+  <line x1="560" y1="60" x2="560" y2="210" stroke="#A87B4E" stroke-width="6"/>
+  <!-- hanging lamp -->
+  <line x1="200" y1="0" x2="200" y2="60" stroke="#8A5A3B" stroke-width="6"/>
+  <path d="M170 60 h60 l-14 30 h-32 z" fill="#C0605A"/>
+  <circle cx="200" cy="98" r="12" fill="#FFD9A0"/>
+  <rect x="140" y="80" width="120" height="200" fill="url(#lamp)"/>
+  <!-- counter -->
+  <rect x="40" y="380" width="640" height="120" rx="14" fill="url(#wood)"/>
+  <rect x="40" y="372" width="640" height="16" rx="8" fill="#B98A5C"/>
+  <!-- mixing bowl -->
+  <g transform="translate(140,290)">
+    <path d="M0 30 h180 v30 q-90 46 -180 0 z" fill="#C0605A"/>
+    <ellipse cx="90" cy="30" rx="90" ry="22" fill="#FFF9EE"/>
+    <path d="M30 30 q20 -10 40 0 M90 28 q20 -12 40 0" stroke="#E3B577" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <!-- spoon -->
+    <line x1="150" y1="-60" x2="120" y2="20" stroke="#8A5A3B" stroke-width="8" stroke-linecap="round"/>
+    <ellipse cx="153" cy="-66" rx="14" ry="18" fill="#8A5A3B" transform="rotate(20 153 -66)"/>
+  </g>
+  <!-- rolling pin -->
+  <g transform="translate(420,330) rotate(-12)">
+    <rect x="-10" y="-14" width="220" height="28" rx="14" fill="#D9B98C"/>
+    <rect x="-28" y="-6" width="22" height="12" rx="6" fill="#8A5A3B"/><rect x="208" y="-6" width="22" height="12" rx="6" fill="#8A5A3B"/>
+  </g>
+  <!-- dough + star cookie -->
+  <ellipse cx="330" cy="360" rx="90" ry="16" fill="#F7E7C4"/>
+  <g transform="translate(560,300)">
+    <path d="M0 -30 l8 20 l22 2 l-16 15 l5 21 l-19 -10 l-19 10 l5 -21 l-16 -15 l22 -2 z" fill="#E3B577" stroke="#B9803E" stroke-width="3"/>
+  </g>
+  <!-- flour puffs -->
+  <g fill="#FFFDF6" opacity=".9">
+    <circle cx="220" cy="270" r="6"/><circle cx="250" cy="250" r="4"/><circle cx="200" cy="245" r="5"/>
+  </g>
+</svg>
