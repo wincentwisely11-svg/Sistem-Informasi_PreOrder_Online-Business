@@ -202,7 +202,7 @@ section { padding: 72px 0; }
 
 /* ====== Produk / Batch PO ====== */
 .products-grid {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 22px;
 }
 .product-card {
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
@@ -338,7 +338,8 @@ details.faq p { margin-top: 10px; font-size: 14px; color: var(--muted); }
 @media (max-width: 980px) {
   .hero-grid { grid-template-columns: 1fr; gap: 36px; }
   .hero-visual { max-width: 560px; }
-  .features-grid, .products-grid, .quotes-grid { grid-template-columns: repeat(2, 1fr); }
+  .features-grid, .quotes-grid { grid-template-columns: repeat(2, 1fr); }
+  .products-grid { grid-template-columns: repeat(2, 1fr); }
   .steps-grid { grid-template-columns: repeat(2, 1fr); }
   .step-arrow { display: none; }
   .story-grid { grid-template-columns: 1fr; }
